@@ -793,8 +793,8 @@
 <li>Allegro 用 <code>ps/ns</code> 等长，本质是时间匹配；</li>
 <li>0.02 ns = 20 ps ≈ 3 mm 外层走线，对 GHz 级 DDR 已经不能忽略。</li>
 </ul>
-<p><strong>DDR 的 A3_A / A3_B / A4_A / A4_B（RK3588 Package Pin Length）：</strong></p>
-<p>图中 <code>DDR_CH0_A3_A</code>、<code>DDR_CH0_A3_B</code>、<code>DDR_CH0_A4_A</code>、<code>DDR_CH0_A4_B</code> 是 DDR_CH0 地址线 A3/A4 的两套网络。每一套对应不同的 BGA ball，并在 <code>Package Pin Length</code> 列给出<strong>封装引脚长度</strong>（um/mil），不是 PCB 走线长度。</p>
+<p><strong>RK3588 DDR_CH0 地址线的封装引脚长度</strong></p>
+<p><code>DDR_CH0_A3_A</code>、<code>DDR_CH0_A3_B</code>、<code>DDR_CH0_A4_A</code>、<code>DDR_CH0_A4_B</code> 是 DDR_CH0 地址线 A3/A4 的两套独立网络。它们从不同的 BGA ball 引出，各自有独立的封装引脚长度。</p>
 <table>
 <thead><tr><th>Net Name</th><th>Ball Name</th><th>Package Pin Length</th></tr></thead>
 <tbody>
@@ -803,9 +803,14 @@
 <tr><td><code>DDR_CH0_A4_A</code></td><td>R1</td><td>7728.174 um / 304.259 mil</td></tr>
 <tr><td><code>DDR_CH0_A4_B</code></td><td>K1</td><td>7461.193 um / 293.748 mil</td></tr>
 </tbody></table>
-<p><code>A3_A</code> 与 <code>A3_B</code> 的封装长度差约 <strong>1102.724 um（43.414 mil）</strong>；<code>A4_A</code> 与 <code>A4_B</code> 差约 <strong>266.981 um（10.511 mil）</strong>。</p>
-<p>DDR 等长时不能只比 PCB 走线长度：要把 <strong>封装 Pin Length + PCB 走线长度/延迟</strong> 一起算，外部走线补偿封装差异。<code>A/B</code> 是同一地址线的两套网络后缀，分别对应不同封装 ball；具体板上连接关系由原理图拓扑定义。</p>
-<blockquote><p>表头里的 <code>mile</code> 应为 <code>mil</code>；1 mil = 25.4 um。</p></blockquote>
+<p>单位：um / mil，1 mil = 25.4 um。</p>
+<p><code>Package Pin Length</code> 是芯片封装内部从 ball 到 die 的引脚长度，不是 PCB 走线长度。DDR 等长时，外部 PCB 走线要和这部分一起算：</p>
+<ul>
+<li>A3_A 与 A3_B 的封装长度差约 <strong>43.4 mil</strong>；</li>
+<li>A4_A 与 A4_B 的差约 <strong>10.5 mil</strong>；</li>
+<li>外部走线需要把这段差值补回来，不能只看 PCB 长度。</li>
+</ul>
+<p>A/B 是同一地址线的两套网络后缀；具体连到哪颗 DRAM、哪条分支，由原理图拓扑决定。</p>
 <h3>2.4 长度、mil、mm、ps 怎么换算？</h3>
 <table>
 <thead><tr><th>单位</th><th>含义</th></tr></thead>
