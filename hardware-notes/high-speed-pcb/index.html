@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高速信号与 PCB 电磁场笔记</title>
+<meta name="description" content="从电信号是不是光速，到 DDR 等长、叠层、回流与 Layout 的硬件学习笔记。">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f6f8fb;
+    --bg-card: #ffffff;
+    --text: #1e293b;
+    --text-secondary: #64748b;
+    --text-muted: #94a3b8;
+    --border: #e2e8f0;
+    --border-light: #f1f5f9;
+    --primary: #1a2744;
+    --primary-light: #2c4a7c;
+    --accent: #4a9eff;
+    --accent-light: #e8f2ff;
+    --code-bg: #f4f6fa;
+    --code-text: #2c3e50;
+    --formula-bg: #faf8f2;
+    --formula-border: #e8dcc0;
+    --formula-text: #5a4a2a;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.08), 0 4px 10px rgba(0,0,0,0.04);
+    --sidebar-width: 280px;
+    --content-max: 860px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --text: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: #334155;
+    --border-light: #1e293b;
+    --primary: #3b5998;
+    --primary-light: #4a6fa5;
+    --accent: #60a5fa;
+    --accent-light: #1e3a5f;
+    --code-bg: #1e293b;
+    --code-text: #cbd5e1;
+    --formula-bg: #1e293b;
+    --formula-border: #475569;
+    --formula-text: #fbbf24;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text);
+    background: var(--bg);
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ===== 顶部导航栏 ===== */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.85);
+  }
+  [data-theme="dark"] .topbar { background: rgba(15,23,42,0.85); }
+
+  .topbar-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-title .dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .topbar-title .sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-left: 8px;
+  }
+
+  .topbar-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-btn {
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .menu-btn { display: none; }
+
+  /* ===== 侧边栏 ===== */
+  .sidebar {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - 60px);
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px 0;
+    z-index: 90;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-header {
+    padding: 0 20px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .sidebar-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .toc-list { list-style: none; padding: 0 12px; }
+  .toc-list li { margin: 2px 0; }
+  .toc-list a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 13.5px;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .toc-list a:hover {
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .toc-list a.active {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+  .toc-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    background: var(--border);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .toc-list a.active .toc-num {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    margin-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ===== 主内容区 ===== */
+  .main {
+    margin-left: var(--sidebar-width);
+    margin-top: 60px;
+    padding: 40px 48px 80px;
+    min-height: calc(100vh - 60px);
+  }
+
+  .content-wrapper {
+    max-width: var(--content-max);
+    margin: 0 auto;
+  }
+
+  /* ===== 文章头部 ===== */
+  .article-header {
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 2px solid var(--border);
+  }
+  .article-header .tag {
+    display: inline-block;
+    padding: 4px 12px;
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+  }
+  .article-header h1 {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+  .article-header .subtitle {
+    font-size: 17px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+  }
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .article-meta span { display: flex; align-items: center; gap: 6px; }
+
+  /* ===== 章节标题 ===== */
+  h2.chapter, summary.chapter {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 50px 0 24px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 80px;
+  }
+  h2.chapter .ch-num, summary.chapter .ch-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px; height: 36px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 32px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid var(--accent);
+    scroll-margin-top: 80px;
+  }
+
+  h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary-light);
+    margin: 22px 0 10px;
+    scroll-margin-top: 80px;
+  }
+
+  p { margin: 10px 0; text-align: justify; }
+
+  /* ===== 代码块 ===== */
+  pre, code {
+    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
+  }
+  pre {
+    position: relative;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-x: auto;
+    margin: 14px 0;
+    color: var(--code-text);
+  }
+  pre .lang-label {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--border-light);
+    padding: 1px 8px;
+    border-radius: 5px;
+    letter-spacing: .5px;
+  }
+  code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #e06c5e;
+  }
+  [data-theme="dark"] code { color: #f87171; }
+  pre code {
+    background: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  /* ===== 公式 ===== */
+  .formula {
+    background: var(--formula-bg);
+    border: 1px solid var(--formula-border);
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin: 14px 0;
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 14px;
+    text-align: center;
+    color: var(--formula-text);
+    overflow-x: auto;
+  }
+
+  /* ===== 分类栏 ===== */
+  .category-bar {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 18px;
+    margin: 30px 0 14px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .category-bar::before {
+    content: "";
+    width: 4px; height: 16px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* ===== 表格 ===== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 13.5px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  th {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  td {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: var(--bg-secondary); }
+  td code { white-space: normal; word-break: break-word; }
+
+  /* ===== 提示框 ===== */
+  .tip-box, .warn-box {
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin: 16px 0;
+  }
+  .tip-box {
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+  }
+  .tip-box .tip-title {
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .warn-box {
+    background: #fef5e7;
+    border-left: 4px solid #f59e0b;
+  }
+  [data-theme="dark"] .warn-box { background: #422006; border-left-color: #f59e0b; }
+  .warn-box .warn-title {
+    font-weight: 700;
+    color: #d97706;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  [data-theme="dark"] .warn-box .warn-title { color: #fbbf24; }
+
+  /* ===== 列表 ===== */
+  ul, ol { margin: 10px 0; padding-left: 24px; }
+  li { margin: 5px 0; }
+
+  /* ===== 自测清单 ===== */
+  .checklist { list-style: none; padding-left: 4px; }
+  .checklist li { margin: 6px 0; }
+  .checklist li::before {
+    content: "☐";
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 8px;
+  }
+
+  .status-done { color: #22c55e; font-weight: 700; }
+  .status-todo { color: #f59e0b; font-weight: 700; }
+
+  /* ===== 回到顶部 ===== */
+  .back-to-top {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 44px; height: 44px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s;
+    z-index: 80;
+  }
+  .back-to-top.visible { opacity: 1; visibility: visible; }
+  .back-to-top:hover { transform: translateY(-2px); }
+
+  /* ===== 阅读进度条 ===== */
+  .progress-bar {
+    position: fixed;
+    top: 60px; left: 0;
+    height: 3px;
+    background: var(--accent);
+    z-index: 95;
+    transition: width 0.1s;
+  }
+
+  /* ===== 遮罩层（移动端） ===== */
+  .overlay {
+    display: none;
+    position: fixed;
+    top: 60px; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 85;
+  }
+  .overlay.show { display: block; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 900px) {
+    .menu-btn { display: flex; }
+    .sidebar {
+      transform: translateX(-100%);
+      box-shadow: var(--shadow-lg);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 24px 20px 60px; }
+    .article-header h1 { font-size: 24px; }
+    h2.chapter, summary.chapter { font-size: 19px; padding: 12px 16px; }
+    h2.chapter .ch-num, summary.chapter .ch-num { width: 30px; height: 30px; font-size: 14px; }
+    .topbar-title .sub { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .main { padding: 16px 14px 50px; }
+    .article-meta { gap: 12px; font-size: 12px; }
+    pre { font-size: 12px; padding: 12px 14px; }
+    table { font-size: 12px; }
+    th, td { padding: 7px 10px; }
+  }
+
+  /* ===== 滚动条美化 ===== */
+  .sidebar::-webkit-scrollbar { width: 5px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  pre::-webkit-scrollbar { height: 6px; }
+  pre::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+<style id="mobile-guard">
+  /* 代码块可横向滑动；页面整体禁止横向移动；长词/宽表格不撑破页面 */
+  html, body { overflow-x: hidden; max-width: 100%; }
+  body { overflow-wrap: anywhere; }
+  main, .content-wrapper { min-width: 0; max-width: 100%; overflow-x: hidden; }
+  pre { max-width: 100%; overflow-x: auto; }
+  table { max-width: 100%; }
+  @media (max-width: 900px) {
+    pre { white-space: pre; overflow-x: auto; }
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  }
+</style>
+
+<style>
+  details.chapter-details {
+    margin: 50px 0 24px;
+    scroll-margin-top: 80px;
+  }
+  details.chapter-details > summary.chapter {
+    margin: 0;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  details.chapter-details > summary.chapter::-webkit-details-marker { display: none; }
+  summary.chapter .ch-title { flex: 1; min-width: 0; }
+  summary.chapter .ch-toggle {
+    margin-left: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,.72);
+    white-space: nowrap;
+  }
+  summary.chapter .ch-toggle::after { content: "收起"; }
+  details.chapter-details:not([open]) > summary.chapter .ch-toggle::after { content: "展开"; }
+  details.chapter-details[open] > summary.chapter { margin-bottom: 24px; }
+  .chapter-body { padding: 0 2px; }
+  li .list-answer {
+    margin-top: 4px;
+    color: var(--text-secondary);
+  }
+  blockquote {
+    margin: 14px 0;
+    padding: 12px 18px;
+    background: var(--bg-secondary);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    color: var(--text-secondary);
+  }
+  blockquote p { margin: 5px 0; }
+  .article-meta a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .article-meta a:hover { text-decoration: underline; }
+  @media (max-width: 900px) {
+    details.chapter-details { margin: 30px 0 20px; }
+    details.chapter-details[open] > summary.chapter { margin-bottom: 18px; }
+  }
+</style>
+
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="menuBtn" title="目录">☰</button>
+  <div class="topbar-title">
+    <span class="dot"></span>
+    高速信号与 PCB 电磁场笔记
+    <span class="sub">硬件 · 信号完整性 · PCB</span>
+  </div>
+  <div class="topbar-actions">
+    <a class="icon-btn" href="../../" title="返回笔记主页" style="text-decoration:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
+    </a>
+    <a class="icon-btn" href="https://github.com/Ian-cyy" target="_blank" title="GitHub: Ian-cyy" style="text-decoration:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+    </a>
+    <button class="icon-btn" id="themeBtn" title="切换深色模式">🌙</button>
+  </div>
+</header>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h3>📑 章节目录</h3>
+  </div>
+  <ul class="toc-list">
+    <li><a href="#ch0" data-target="ch0"><span class="toc-num">0</span>三条主线</a></li>
+<li><a href="#ch1" data-target="ch1"><span class="toc-num">1</span>电信号到底是什么</a></li>
+<li><a href="#ch2" data-target="ch2"><span class="toc-num">2</span>传输线与 DDR 等长</a></li>
+<li><a href="#ch3" data-target="ch3"><span class="toc-num">3</span>PCB 叠层与参考平面</a></li>
+<li><a href="#ch4" data-target="ch4"><span class="toc-num">4</span>PCB Layout：XY 轴与电磁场</a></li>
+<li><a href="#ch5" data-target="ch5"><span class="toc-num">5</span>EMC / EMI / EMS 与测量</a></li>
+<li><a href="#ch6" data-target="ch6"><span class="toc-num">6</span>术语与公式速查（附录）</a></li>
+<li><a href="#ch7" data-target="ch7"><span class="toc-num">7</span>Q&amp;A（附录）</a></li>
+<li><a href="#ch8" data-target="ch8"><span class="toc-num">8</span>补充说明（附录）</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    硬件学习笔记<br>
+    2026-11-26<br>
+    共 8 章 + 导读 · 含 Q&amp;A<br><br>
+    <a href="https://github.com/Ian-cyy" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:600;">
+      → GitHub: Ian-cyy
+    </a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="content-wrapper">
+
+    <div class="article-header">
+      <p class="crumbs" style="margin:0 0 12px;font-size:13px;">
+        <a href="../" style="color:var(--accent);text-decoration:none;">← 返回硬件学习笔记</a>
+        <span style="color:var(--text-muted);"> · </span>
+        <a href="../../" style="color:var(--accent);text-decoration:none;">笔记主页</a>
+        <span style="color:var(--text-muted);"> · </span>
+        <a href="https://github.com/Ian-cyy" target="_blank" style="color:var(--accent);text-decoration:none;">GitHub @Ian-cyy</a>
+      </p>
+      <span class="tag">HARDWARE · SI/PI · PCB</span>
+      <h1>高速信号与 PCB 电磁场笔记</h1>
+      <p class="subtitle">从电信号是不是光速，到 DDR 等长、叠层、回流与 Layout</p>
+      <div class="article-meta">
+        <span>🗓 2026-11-26</span>
+        <span>📚 8 章 + 导读</span>
+        <span>⚡ 电磁场 / 传输线 / 叠层 / EMC</span>
+        <span>👤 <a href="https://github.com/Ian-cyy" target="_blank">GitHub @Ian-cyy</a></span>
+      </div>
+    </div>
+
+    <details class="chapter-details" id="ch0" open><summary class="chapter"><span class="ch-num">0</span><span class="ch-title">三条主线</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><p>这份笔记只围绕三件事：</p>
+<ol>
+<li><strong>场</strong>：电信号的本质是电磁波，电压/电流只是它在导线上的表现。</li>
+<li><strong>路</strong>：高速信号要走传输线，关心阻抗、时延、回流路径。</li>
+<li><strong>板</strong>：PCB 叠层、参考平面、过孔、铺铜、走线间距，都是在控制“场往哪走、回流怎么回”。</li>
+</ol>
+<p>一句话：</p>
+<blockquote><p><strong>低频看电压电流，高频看电磁场和回流路径。</strong></p></blockquote>
+<hr></div></details><details class="chapter-details" id="ch1" open><summary class="chapter"><span class="ch-num">1</span><span class="ch-title">电信号到底是什么</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>1.1 电子很慢，为什么信号很快？</h3>
+<p>导线里本来就有大量自由电子。接通电源时：</p>
+<ul>
+<li>电子本身的<strong>漂移速度</strong>很慢，通常只有毫米/秒到厘米/秒量级；</li>
+<li>但电源建立的<strong>电场/电磁场</strong>，会以介质中的光速（PCB 中约 0.45–0.55c）沿着导线和介质传播；</li>
+<li>到达远端后，电场把远端局部电子“推一下”，产生电荷重新分布，于是远端立刻出现电压。</li>
+</ul>
+<p>所以，右边立刻有电压，<strong>不是左边的电子跑到了右边</strong>，而是“电磁场的指令”传到了右边。</p>
+<p><strong>水管类比：</strong></p>
+<pre><span class="lang-label">text</span><code class="language-text">水管 = 导线
+水 = 自由电子
+水压 = 电压/电场
+水龙头 = 电源
+压力表 = 示波器/万用表</code></pre>
+<p>一开水龙头，远端压力表立刻动，不是刚才那滴水跑到了远端，而是压力波通过管中已有的水传过去了。</p>
+<p><strong>水管类比哪里不够：</strong></p>
+<ul>
+<li>水压主要类比电场/电压；</li>
+<li>水流的惯性/涡量可以粗略类比磁场，但不是严格对应；</li>
+<li>水管模型适合低频/集总视角；高频必须用电磁场/传输线视角。</li>
+</ul>
+<h3>1.2 电信号是电磁波</h3>
+<p>电压/电流随时间变化时，会在导线周围产生变化的电场 E 和磁场 H：</p>
+<ul>
+<li>变化的电场产生磁场；</li>
+<li>变化的磁场产生电场；</li>
+<li>两者相互激发，形成电磁波，沿着“导线 + 参考平面 + 介质”构成的传输线传播。</li>
+</ul>
+<p>铜线不是“能量管道”，而是<strong>波导的边界</strong>。真正传播能量的，是铜线之间介质里的电磁场。工程上用坡印廷矢量描述能量流：</p>
+<pre><span class="lang-label">text</span><code class="language-text">S = E × H</code></pre>
+<p>方向就是能量传播方向。</p>
+<h3>1.3 速度：不是真空光速，而是“介质中的光速”</h3>
+<p>真空光速：</p>
+<pre><span class="lang-label">text</span><code class="language-text">c ≈ 3×10^8 m/s</code></pre>
+<p>PCB 中：</p>
+<pre><span class="lang-label">text</span><code class="language-text">v = c / sqrt(ε_eff)</code></pre>
+<ul>
+<li>FR4 的 Dk（介电常数）约 4.3–4.5；</li>
+<li>外层微带线：一部分场在空气、一部分在介质，等效 Dk 较低，速度约 <strong>0.55c</strong>；</li>
+<li>内层带状线：场基本全在介质里，速度约 <strong>0.45c</strong>；</li>
+<li>高频材料（Rogers 等）Dk 更低、Df 更小，速度更快、损耗更低。</li>
+</ul>
+<p><strong>常用换算（经验值）：</strong></p>
+<table>
+<thead><tr><th>项目</th><th>近似值</th></tr></thead>
+<tbody>
+<tr><td>1 mm 走线延迟</td><td>约 6–7 ps</td></tr>
+<tr><td>1 inch（1000 mil）延迟</td><td>约 160–180 ps</td></tr>
+<tr><td>0.02 ns</td><td>20 ps，约 3 mm 外层走线</td></tr>
+<tr><td>1 mil</td><td>0.0254 mm</td></tr>
+</tbody></table>
+<p>所以 Allegro 里用 <code>ns/ps</code> 做等长，和用 <code>mm/mil</code> 做等长，本质是同一件事：<strong>控制传播时间</strong>。</p>
+<h3>1.4 电场、电压、电势差不是一回事</h3>
+<table>
+<thead><tr><th>概念</th><th>水管类比</th><th>物理含义</th></tr></thead>
+<tbody>
+<tr><td><strong>电势</strong></td><td>水位高度</td><td>单位电荷在该点的电势能</td></tr>
+<tr><td><strong>电势差/电压</strong></td><td>水位差</td><td>两点之间单位电荷的电势能差（1 V = 1 J/C）</td></tr>
+<tr><td><strong>电场 E</strong></td><td>水压/推力</td><td>单位电荷受到的力</td></tr>
+</tbody></table>
+<p>关系（均匀场近似）：</p>
+<pre><span class="lang-label">text</span><code class="language-text">E = U / d</code></pre>
+<ul>
+<li>电压是“两点之间的高度差”；</li>
+<li>电场是“某点附近的坡度/推力”；</li>
+<li>同样的电压，距离越小，电场越强。</li>
+</ul>
+<p><strong>易错点：</strong></p>
+<ul>
+<li>“电场 = 电压” ❌</li>
+<li>“电压 = 电势差” ✅（日常语境）</li>
+<li>“电势差 = 水位差” ✅（类比）</li>
+<li>“电场是单位电荷受力” ✅</li>
+</ul>
+<h3>1.5 电场生磁场，速度是多少？</h3>
+<ul>
+<li>在同一个局部空间点，变化的电场激发磁场，是麦克斯韦方程描述的局部关系；</li>
+<li>但“这个变化传播到远处”需要时间，传播速度就是电磁波在介质中的速度；</li>
+<li>不是超距作用，也不是“无限快”。</li>
+</ul>
+<p>微观图像：</p>
+<pre><span class="lang-label">text</span><code class="language-text">变化的 E → 产生 H → 变化的 H → 产生 E → 波前向前推进</code></pre>
+<p>每一小段“接力”是局部的，整体波前速度是 <code>v = c/sqrt(ε_eff)</code>。</p>
+<h3>1.6 为什么示波器探头必须接触？</h3>
+<p>示波器测的是<strong>探头尖端相对于地线的电势差</strong>，不是“空间里飞过的电磁波”。</p>
+<ul>
+<li>探头接触焊盘：焊盘上的电荷/电势直接进入高阻抗探头，测到电压；</li>
+<li>探头悬空：探头和焊盘之间只有极小的寄生电容，耦合电流非常小，且没有稳定的参考地，测不到稳定电压；</li>
+<li>想测“空间辐射”，要用<strong>近场探头/天线</strong>，不是普通电压探头。</li>
+</ul>
+<p><strong>要点：</strong></p>
+<ul>
+<li>远端立刻有电压，是因为电磁场传到了远端，局部电子被电场重新分布，不是电子从电源跑到了远端。</li>
+<li>电压是两点电势差；电场是单位电荷受力；均匀场下 <code>E=U/d</code>。</li>
+</ul>
+<hr></div></details><details class="chapter-details" id="ch2" open><summary class="chapter"><span class="ch-num">2</span><span class="ch-title">传输线与 DDR 等长</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>2.1 什么时候必须按传输线看？</h3>
+<p>当走线长度带来的时延，已经不能忽略时，就必须考虑传输线效应。工程上常用经验：</p>
+<ul>
+<li>走线时延超过信号上升沿的 <strong>20%–50%</strong>；</li>
+<li>或走线长度接近信号波长的 <strong>1/10</strong> 量级；</li>
+<li>具体判据看公司规范/芯片手册。</li>
+</ul>
+<p>这时会出现：</p>
+<ul>
+<li>反射、过冲、振铃；</li>
+<li>串扰；</li>
+<li>时序偏移；</li>
+<li>EMI 辐射。</li>
+</ul>
+<h3>2.2 传输线的核心参数</h3>
+<pre><span class="lang-label">text</span><code class="language-text">特性阻抗：Z0 = sqrt(L/C)
+传播时延：t = L / v
+波长：λ = v / f
+带宽：BW ≈ 0.35 / Tr（Tr 为 10–90% 上升沿）</code></pre>
+<ul>
+<li>阻抗由线宽、介质厚度、Dk、参考平面决定；</li>
+<li>阻抗突变 → 反射；</li>
+<li>回流路径不连续 → 电感增大、辐射增大。</li>
+</ul>
+<h3>2.3 DDR 为什么要等长？</h3>
+<p>DDR 的时序不是“所有线一样长”，而是：</p>
+<pre><span class="lang-label">text</span><code class="language-text">芯片内部延迟（Die + Package + Pin Delay）
++ PCB 外部走线延迟
+= 总延迟满足时序窗口</code></pre>
+<p>所以：</p>
+<ul>
+<li>芯片内部引脚延迟不一样，外部走线要补偿；</li>
+<li>不同层速度不一样，长度相同不代表时间相同；</li>
+<li>Allegro 用 <code>ps/ns</code> 等长，本质是时间匹配；</li>
+<li>0.02 ns = 20 ps ≈ 3 mm 外层走线，对 GHz 级 DDR 已经不能忽略。</li>
+</ul>
+<p><strong>DDR 的 A3_A / A3_B / A4_A / A4_B（RK3588 Package Pin Length）：</strong></p>
+<p>图中 <code>DDR_CH0_A3_A</code>、<code>DDR_CH0_A3_B</code>、<code>DDR_CH0_A4_A</code>、<code>DDR_CH0_A4_B</code> 是 DDR_CH0 地址线 A3/A4 的两套网络。每一套对应不同的 BGA ball，并在 <code>Package Pin Length</code> 列给出<strong>封装引脚长度</strong>（um/mil），不是 PCB 走线长度。</p>
+<table>
+<thead><tr><th>Net Name</th><th>Ball Name</th><th>Package Pin Length</th></tr></thead>
+<tbody>
+<tr><td><code>DDR_CH0_A3_A</code></td><td>P5</td><td>5707.323 um / 224.698 mil</td></tr>
+<tr><td><code>DDR_CH0_A3_B</code></td><td>N4</td><td>6810.047 um / 268.112 mil</td></tr>
+<tr><td><code>DDR_CH0_A4_A</code></td><td>R1</td><td>7728.174 um / 304.259 mil</td></tr>
+<tr><td><code>DDR_CH0_A4_B</code></td><td>K1</td><td>7461.193 um / 293.748 mil</td></tr>
+</tbody></table>
+<p><code>A3_A</code> 与 <code>A3_B</code> 的封装长度差约 <strong>1102.724 um（43.414 mil）</strong>；<code>A4_A</code> 与 <code>A4_B</code> 差约 <strong>266.981 um（10.511 mil）</strong>。</p>
+<p>DDR 等长时不能只比 PCB 走线长度：要把 <strong>封装 Pin Length + PCB 走线长度/延迟</strong> 一起算，外部走线补偿封装差异。<code>A/B</code> 是同一地址线的两套网络后缀，分别对应不同封装 ball；具体板上连接关系由原理图拓扑定义。</p>
+<blockquote><p>表头里的 <code>mile</code> 应为 <code>mil</code>；1 mil = 25.4 um。</p></blockquote>
+<h3>2.4 长度、mil、mm、ps 怎么换算？</h3>
+<table>
+<thead><tr><th>单位</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>mm</td><td>毫米</td></tr>
+<tr><td>mil</td><td>千分之一英寸，1 mil = 0.0254 mm</td></tr>
+<tr><td>ps/ns</td><td>传播时间</td></tr>
+</tbody></table>
+<p>近似：</p>
+<pre><span class="lang-label">text</span><code class="language-text">外层微带：1 mm ≈ 6–7 ps
+内层带状线：1 mm ≈ 7–8 ps（更慢）
+1 inch ≈ 160–180 ps
+0.02 ns = 20 ps ≈ 3 mm 外层</code></pre>
+<p><strong>要点：</strong></p>
+<ul>
+<li>不同层/不同材料的传播速度不同，长度相同不代表同时到达；时间才是时序真正关心的量。</li>
+<li>总延迟 = 芯片内部（Die/Package/Pin Delay）+ 外部 PCB 走线；外部补偿是为了让总延迟落在时序窗口内。</li>
+</ul>
+<hr></div></details><details class="chapter-details" id="ch3" open><summary class="chapter"><span class="ch-num">3</span><span class="ch-title">PCB 叠层与参考平面</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>3.1 为什么用绝缘材料，不用空气？</h3>
+<p>PCB 介质（FR4、Rogers 等）承担四个作用：</p>
+<ol>
+<li><strong>绝缘/耐压</strong>：铜层之间不能短路；</li>
+<li><strong>机械支撑</strong>：把铜箔、芯板、半固化片压成一块板；</li>
+<li><strong>阻抗控制</strong>：Dk 决定线宽/间距/厚度，空气 Dk≈1，做 50Ω 线会非常宽；</li>
+<li><strong>保护</strong>：防氧化、防潮、防机械损伤。</li>
+</ol>
+<p>空气不是不能用（外层微带线就有一部分场在空气里），但完全用空气做内层绝缘不现实。</p>
+<h3>3.2 微带线 vs 带状线</h3>
+<pre><span class="lang-label">text</span><code class="language-text">微带线（Microstrip，外层）：
+        信号 ─────────
+        介质
+        GND 平面
+
+带状线（Stripline，内层）：
+        GND 平面
+        介质
+        信号 ─────────
+        介质
+        GND 平面</code></pre>
+<table>
+<thead><tr><th>类型</th><th>场分布</th><th>特点</th></tr></thead>
+<tbody>
+<tr><td>微带线</td><td>一部分在空气，一部分在介质</td><td>外层方便，辐射/边缘场较大</td></tr>
+<tr><td>带状线</td><td>基本全在介质里</td><td>屏蔽好、EMI 小，但内层过孔/成本高</td></tr>
+</tbody></table>
+<h3>3.3 四层板：S-G-P-S</h3>
+<pre><span class="lang-label">text</span><code class="language-text">L1  Signal（顶层，微带）
+L2  GND
+L3  PWR
+L4  Signal（底层，微带）</code></pre>
+<ul>
+<li>L1 主要参考 L2 GND；</li>
+<li>L4 主要参考 L3 PWR/GND；</li>
+<li>L2/L3 靠得近，形成平面电容，电源噪声被束缚；</li>
+<li>信号回流走最近参考平面，不是“随便找地”。</li>
+</ul>
+<h3>3.4 八层板：S-G-P-S-G-S-G-S</h3>
+<p>RK3588 参考叠层：</p>
+<pre><span class="lang-label">text</span><code class="language-text">L1  Signal
+L2  GND
+L3  PWR
+L4  Signal
+L5  GND
+L6  Signal
+L7  GND
+L8  Signal</code></pre>
+<p>关键点：</p>
+<ul>
+<li>L4 上面是 PWR、下面是 GND，主参考取决于层间介质厚度和平面完整性，不能默认一定是 L5 GND；</li>
+<li>L6 上下都是 GND（L5/L7），是典型带状线，Z 轴屏蔽很好；</li>
+<li>L3 PWR 的去耦主要参考 L2 GND；高频回流也可能通过过孔/平面电容耦合到 L5，具体看叠层；</li>
+<li>高频回流总是走<strong>最低阻抗/最短路径</strong>，不会舍近求远。</li>
+</ul>
+<h3>3.5 为什么常规板少用 5 层、7 层？</h3>
+<p>不是不能做，而是<strong>制造/成本/对称性</strong>更麻烦：</p>
+<ul>
+<li>PCB 由芯板（Core）和半固化片（PP）压合；</li>
+<li>常规奇数层容易上下应力/厚度不对称，冷却后翘曲（Warpage）；</li>
+<li>翘曲会影响 SMT 贴片、阻抗、良率；</li>
+<li>行业标准以 4/6/8/10 层为主；HDI/特殊不对称叠层仍可做 5/7 层。</li>
+</ul>
+<h3>3.6 “完美屏蔽”的 6 层板为什么没人用？</h3>
+<pre><span class="lang-label">text</span><code class="language-text">GND
+Signal
+GND
+GND
+Signal
+GND</code></pre>
+<p>理论上 EMI/EMS 极好，但：</p>
+<ul>
+<li>只走 2 层信号，浪费层数；</li>
+<li>没有专门电源层，电源怎么走？</li>
+<li>布线密度低，成本高；</li>
+<li>过孔/anti-pad 会破坏“完美地平面”；</li>
+<li>工程上更常见的是 S-G-S-P-G-S 等折中叠层。</li>
+</ul>
+<h3>3.7 “所有敏感信号都走第 6 层”行不行？</h3>
+<p>第 6 层上下都是 GND，Z 轴屏蔽确实好，但工程上不能全塞：</p>
+<ul>
+<li>过孔会穿透平面，anti-pad 会挖空地；</li>
+<li>过孔残桩（via stub）在高频下像天线；</li>
+<li>BGA 密集过孔会把参考平面打成“筛子”；</li>
+<li>其他层也要布线，不能只薅一层；</li>
+<li>高速线优先看“路径最短、参考完整”，不是“非某层不可”。</li>
+</ul>
+<p>高端板会用 <strong>HDI 盲埋孔、背钻（back drilling）</strong> 减少 stub 和平面破坏。</p>
+<h3>3.8 地平面“完整”到底是什么？</h3>
+<p>工程定义：</p>
+<blockquote><p><strong>没有长距离的割裂/开槽，回流电流有连续的低阻抗路径。</strong></p></blockquote>
+<ul>
+<li>打地过孔（stitching vias）<strong>不算破坏</strong>，反而把多层地连在一起，降低阻抗；</li>
+<li>为了走线在地平面上挖一条长沟 → <strong>跨分割（split）</strong>，这才是大忌；</li>
+<li>过孔密集到像一堵墙，把回流路径堵死，也会有问题；</li>
+<li>“完整”不等于“一个孔都没有”。</li>
+</ul>
+<p><strong>要点：</strong></p>
+<ul>
+<li>电源/地靠得近时，场被束缚在薄介质里，通常辐射更小；但前提是平面完整、边缘/过孔处理合理，否则仍可能有腔体谐振和边缘辐射。</li>
+<li>L3 PWR 的去耦主要参考最近的 L2 GND；高频回流也可能通过过孔/平面电容耦合到 L5，具体看叠层。</li>
+<li>地平面打缝合过孔不算破坏；只要没有长距离割裂，缝合过孔会改善地平面连接。</li>
+</ul>
+<hr></div></details><details class="chapter-details" id="ch4" open><summary class="chapter"><span class="ch-num">4</span><span class="ch-title">PCB Layout：XY 轴与电磁场</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>4.1 板边走线为什么不好？</h3>
+<ul>
+<li>微带线在板边，场会从侧面空气漏出，形成<strong>边缘辐射</strong>；</li>
+<li>参考平面在边缘不完整，阻抗会突变；</li>
+<li>回流路径被挤压，loop area 增大，EMI/串扰变差。</li>
+</ul>
+<p>工程上：</p>
+<ul>
+<li>高速线尽量离板边 ≥ 3W（电源平面常用 20H 内缩，二者不是同一条规则）；</li>
+<li>板边加<strong>过孔墙（via fence）</strong>；</li>
+<li>不要把高速线贴着板边/连接器边缘走。</li>
+</ul>
+<h3>4.2 3W 原则：中心距还是边缘距？</h3>
+<p>经典 3W：</p>
+<blockquote><p><strong>两根线的中心到中心距离 ≥ 3 倍线宽。</strong></p></blockquote>
+<p>如果线宽 W：</p>
+<pre><span class="lang-label">text</span><code class="language-text">中心距 = 3W
+边缘距 = 3W - W = 2W</code></pre>
+<p>不同公司/规范可能按边缘距定义，<strong>看公司规则</strong>；Allegro 规则管理器通常按中心距/间距约束。</p>
+<p>空间不够时：</p>
+<ul>
+<li>中间加一根 GND 保护线；</li>
+<li>保护线打密集地过孔（stitching vias）；</li>
+<li>不要只拉一根悬空的地线。</li>
+</ul>
+<h3>4.3 差分线 vs 单端线</h3>
+<table>
+<thead><tr><th>类型</th><th>例子</th><th>走线原则</th></tr></thead>
+<tbody>
+<tr><td>差分</td><td>USB、PCIe、DDR DQS、CAN</td><td>紧耦合、等长、等距、少过孔</td></tr>
+<tr><td>单端</td><td>SPI、UART、普通 GPIO</td><td>3W/包地，远离时钟等 aggressor</td></tr>
+</tbody></table>
+<p><strong>差分线为什么紧挨：</strong></p>
+<ul>
+<li>两根线电流方向相反，磁场相互抵消；</li>
+<li>外部干扰同时击中两根线，接收端只看差值，共模噪声被抵消；</li>
+<li>但差分对之间仍要远离其他信号。</li>
+</ul>
+<p><strong>SPI 为什么不能挨着走：</strong></p>
+<ul>
+<li>SPI 是单端，接收端参考 GND；</li>
+<li>CLK 翻转时会通过寄生电容耦合到 MOSI/MISO/CS；</li>
+<li>多根线同时被拉高，可能被误判为高电平；</li>
+<li>所以 SPI 组内也要留间距/包地，CLK 尤其要远离敏感线。</li>
+</ul>
+<h3>4.4 孤岛铜皮怎么处理？</h3>
+<table>
+<thead><tr><th>处理</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>不铺铜/挖掉</td><td>没有屏蔽，但至少不是悬空天线</td></tr>
+<tr><td>铺铜但不打过孔</td><td><strong>悬空死铜</strong>：像被动天线/谐振腔，耦合能量再辐射，可能更糟</td></tr>
+<tr><td>铺铜 + 密集地过孔</td><td>变成地平面的一部分，屏蔽/回流，标准做法</td></tr>
+</tbody></table>
+<p>原则：</p>
+<ul>
+<li>不能接地的孤岛，优先删掉；</li>
+<li>能接地的，打足够多的缝合过孔；</li>
+<li>不要让过孔排成“墙”把回流路径堵死；</li>
+<li>EDA 软件一般有“删除死铜/孤岛”选项。</li>
+</ul>
+<h3>4.5 信号线旁边的介质，是 XY 方向的传播路径吗？</h3>
+<p>主能量在 <strong>Z 轴</strong>：信号线正下方的参考平面之间。</p>
+<ul>
+<li>微带线：一部分场在空气，一部分在介质；</li>
+<li>带状线：场基本全在介质；</li>
+<li>XY 方向：信号线到旁边地铜皮之间有边缘场/寄生电容，包地+过孔就是切断这些侧漏场。</li>
+</ul>
+<p>所以：</p>
+<blockquote><p><strong>Z 轴靠参考平面，XY 轴靠间距/包地/过孔墙。</strong></p></blockquote>
+<h3>4.6 地平面到底怎么“吸收”电磁波？</h3>
+<p>不是像黑洞一样吃掉能量，而是：</p>
+<ul>
+<li>提供<strong>最低阻抗的回流路径</strong>；</li>
+<li>让场终止在接地铜皮上；</li>
+<li>通过过孔把能量导入地平面；</li>
+<li>减少向外辐射和向旁边耦合。</li>
+</ul>
+<p><strong>要点：</strong></p>
+<ul>
+<li>信号线离地近时，场被束缚在薄介质里，回流路径短，辐射/串扰小；关键是“束缚”，不是“场强大就坏”。</li>
+<li>悬空孤岛铜会耦合能量、形成谐振/天线，可能比没有铜更糟。</li>
+<li>板边左侧是空气时，会有边缘辐射和阻抗不连续；要离板边、加过孔墙。</li>
+</ul>
+<hr></div></details><details class="chapter-details" id="ch5" open><summary class="chapter"><span class="ch-num">5</span><span class="ch-title">EMC / EMI / EMS 与测量</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>5.1 三个缩写</h3>
+<table>
+<thead><tr><th>缩写</th><th>含义</th><th>关心什么</th></tr></thead>
+<tbody>
+<tr><td><strong>EMI</strong></td><td>电磁干扰（发射）</td><td>我的产品会不会干扰别人</td></tr>
+<tr><td><strong>EMS</strong></td><td>电磁敏感度/抗扰度</td><td>别人会不会干扰我</td></tr>
+<tr><td><strong>EMC</strong></td><td>电磁兼容</td><td>EMI + EMS 都达标</td></tr>
+</tbody></table>
+<h3>5.2 共模 vs 差模</h3>
+<ul>
+<li><strong>差模</strong>：两根线之间方向相反的电流/电压；</li>
+<li><strong>共模</strong>：两根线同时同向对地变化；</li>
+<li>差分线抗共模干扰；单端线没有这个优势，所以更要包地/间距。</li>
+</ul>
+<h3>5.3 测量：为什么必须接触？</h3>
+<ul>
+<li>普通示波器探头测的是<strong>电压差</strong>；</li>
+<li>悬空探头与焊盘之间只有极小寄生电容，耦合信号极弱；</li>
+<li>没有稳定参考地，测不到可靠电压；</li>
+<li>近场探头/天线才是测辐射场的工具。</li>
+</ul>
+<p><strong>探头使用要点：</strong></p>
+<ul>
+<li>用 10:1 探头，带宽够；</li>
+<li>用短地弹簧，不要长鳄鱼夹；</li>
+<li>先校准补偿；</li>
+<li>注意 20MHz 带宽限制、1X 档、时基过密等“假波形”。</li>
+</ul>
+<h3>5.4 常见误区</h3>
+<ol>
+<li>“电场 = 电压” ❌：电场是力/坡度，电压是电势差。</li>
+<li>“地会吸收电磁波” ❌：地提供回流/屏蔽，不是黑洞。</li>
+<li>“高频只看电压电流” ❌：高频要看场、传输线、回流。</li>
+<li>“所有敏感线走内层就万事大吉” ❌：过孔、参考平面、stub 会破坏。</li>
+<li>“地平面打孔就不完整” ❌：缝合孔有益；长距离割裂才是问题。</li>
+<li>“3W 是边缘距” ⚠️：经典定义是中心距；看公司规范。</li>
+</ol>
+<hr></div></details><details class="chapter-details" id="ch6" open><summary class="chapter"><span class="ch-num">6</span><span class="ch-title">术语与公式速查（附录）</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>6.1 术语表</h3>
+<table>
+<thead><tr><th>术语</th><th>英文</th><th>一句话</th></tr></thead>
+<tbody>
+<tr><td>信号完整性</td><td>SI</td><td>信号波形能不能被正确识别</td></tr>
+<tr><td>电源完整性</td><td>PI</td><td>芯片能不能拿到干净电源</td></tr>
+<tr><td>电磁兼容</td><td>EMC</td><td>不干扰别人，也不被干扰</td></tr>
+<tr><td>微带线</td><td>Microstrip</td><td>外层走线，一边空气一边介质</td></tr>
+<tr><td>带状线</td><td>Stripline</td><td>内层走线，上下都是参考平面</td></tr>
+<tr><td>参考平面</td><td>Reference Plane</td><td>信号回流/阻抗参考的 GND/PWR 平面</td></tr>
+<tr><td>回流路径</td><td>Return Path</td><td>高频电流沿最低阻抗路径返回</td></tr>
+<tr><td>过孔</td><td>Via</td><td>连接不同层的金属孔</td></tr>
+<tr><td>反焊盘</td><td>Anti-pad</td><td>平面上的隔离孔，防止过孔短路</td></tr>
+<tr><td>残桩</td><td>Via Stub</td><td>过孔未使用的一段，高频像天线</td></tr>
+<tr><td>背钻</td><td>Back Drilling</td><td>钻掉多余 stub</td></tr>
+<tr><td>3W</td><td>3-W Rule</td><td>中心距 ≥ 3 倍线宽</td></tr>
+<tr><td>20H</td><td>20H Rule</td><td>电源平面相对地平面内缩，控制边缘场</td></tr>
+<tr><td>死铜</td><td>Floating Copper</td><td>未接地的孤岛铜，可能成天线</td></tr>
+<tr><td>缝合孔</td><td>Stitching Via</td><td>把地铜皮/地平面连起来的过孔</td></tr>
+<tr><td>跨分割</td><td>Split Plane Crossing</td><td>信号跨过地/电源平面的裂缝</td></tr>
+<tr><td>引脚延迟</td><td>Pin Delay</td><td>芯片封装/引脚内部延迟</td></tr>
+<tr><td>飞线拓扑</td><td>Fly-by</td><td>DDR 地址/命令菊花链拓扑</td></tr>
+</tbody></table>
+<h3>6.2 公式表</h3>
+<table>
+<thead><tr><th>用途</th><th>公式/数值</th></tr></thead>
+<tbody>
+<tr><td>介质中光速</td><td><code>v = c / sqrt(ε_eff)</code></td></tr>
+<tr><td>走线延迟</td><td><code>t = L / v</code></td></tr>
+<tr><td>波长</td><td><code>λ = v / f</code></td></tr>
+<tr><td>带宽与上升沿</td><td><code>BW ≈ 0.35 / Tr</code>（10–90% 上升沿）</td></tr>
+<tr><td>特性阻抗</td><td><code>Z0 = sqrt(L/C)</code></td></tr>
+<tr><td>均匀场</td><td><code>E = U / d</code></td></tr>
+<tr><td>1 mm 延迟</td><td>约 6–7 ps（外层）</td></tr>
+<tr><td>1 inch 延迟</td><td>约 160–180 ps</td></tr>
+<tr><td>0.02 ns</td><td>20 ps ≈ 3 mm 外层</td></tr>
+<tr><td>3W</td><td>中心距 ≥ 3×线宽；边缘距约 2×线宽</td></tr>
+</tbody></table>
+<hr></div></details><details class="chapter-details" id="ch7" open><summary class="chapter"><span class="ch-num">7</span><span class="ch-title">Q&amp;A（附录）</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><blockquote><p>用法：先自己答，再看“一句话答案”；回答时不要背长段，讲清物理图像 + 工程结论。</p></blockquote>
+<ol>
+<li><strong>电信号是光速吗？</strong>  <div class="list-answer">不是真空光速；是电磁波在介质中的速度，FR4 约 0.45–0.55c。</div></li>
+<li><strong>电子漂移很慢，为什么一上电远端立刻有电压？</strong>  <div class="list-answer">传过去的是电磁场，不是电子本身；远端局部电荷被电场重新分布。</div></li>
+<li><strong>电场和电压有什么区别？</strong>  <div class="list-answer">电压是两点电势差；电场是单位电荷受力，均匀场下 <code>E=U/d</code>。</div></li>
+<li><strong>为什么示波器探头必须接触？</strong>  <div class="list-answer">测的是局部电势差；悬空探头寄生电容太小、没有参考地，测不到稳定电压。</div></li>
+<li><strong>为什么 PCB 用 FR4，不用空气？</strong>  <div class="list-answer">绝缘/耐压、机械支撑、阻抗控制、防氧化；空气 Dk 太低，50Ω 线会太宽。</div></li>
+<li><strong>微带线和带状线区别？</strong>  <div class="list-answer">微带线外层，场部分在空气；带状线内层，上下参考平面，场基本在介质，EMI 更小。</div></li>
+<li><strong>为什么电源层和地层要靠得近？</strong>  <div class="list-answer">形成平面电容，场被束缚，回流路径短，PI/EMI 都好。</div></li>
+<li><strong>四层板 S-G-P-S 怎么参考？</strong>  <div class="list-answer">顶层参考 GND，底层参考 PWR/GND；电源/地平面配对。</div></li>
+<li><strong>八层板 S-G-P-S-G-S-G-S 中，第 4 层参考谁？</strong>  <div class="list-answer">主要参考最近的 L5 GND；L3 PWR 主要参考 L2 GND。</div></li>
+<li><strong>为什么常规板少用 5 层/7 层？</strong>  <div class="list-answer">制造对称性/翘曲/成本更麻烦；不是不能做，HDI/特殊叠层仍可实现。</div></li>
+<li><strong>为什么“完美屏蔽”的 6 层板不常见？</strong>  <div class="list-answer">浪费层数、没电源层、布线密度低、成本高。</div></li>
+<li><strong>为什么不能把所有敏感线都走第 6 层？</strong>  <div class="list-answer">过孔/anti-pad/stub 会破坏参考平面；布线密度和成本也不允许。</div></li>
+<li><strong>地平面打很多过孔算破坏完整吗？</strong>  <div class="list-answer">不算；缝合孔降低阻抗。长距离割裂/跨分割才是问题。</div></li>
+<li><strong>什么是跨分割？</strong>  <div class="list-answer">信号跨过参考平面上的长裂缝，回流被迫绕路，loop area/EMI 增大。</div></li>
+<li><strong>3W 是中心距还是边缘距？</strong>  <div class="list-answer">常见写法是中心到中心 ≥3W（边缘距约 2W）；也有公司按边缘距定义，必须看公司规范。</div></li>
+<li><strong>差分线为什么紧耦合？</strong>  <div class="list-answer">磁场抵消、抗共模干扰；接收端只看差值。</div></li>
+<li><strong>SPI 为什么不能挨着走？</strong>  <div class="list-answer">单端信号，CLK 会通过寄生电容耦合到 MOSI/MISO/CS，造成误判。</div></li>
+<li><strong>孤岛铜皮不打孔会怎样？</strong>  <div class="list-answer">悬空金属像天线/谐振腔，耦合能量再辐射；应删除或打缝合孔。</div></li>
+<li><strong>板边走线有什么问题？</strong>  <div class="list-answer">边缘辐射、阻抗不连续、回流路径被挤压；要离板边并加过孔墙。</div></li>
+<li><strong>高频回流怎么走？</strong>  <div class="list-answer">走最低阻抗/最低电感路径，通常紧贴信号线正下方的参考平面。</div></li>
+<li><strong>为什么高频要走内层？</strong>  <div class="list-answer">带状线场被上下 GND 夹住，EMI/EMS 好；但过孔/stub/成本要权衡。</div></li>
+<li><strong>EMI、EMS、EMC 区别？</strong>  <div class="list-answer">EMI 发射，EMS 抗扰，EMC 两者都达标。</div></li>
+<li><strong>0.02 ns 对应多长？</strong>  <div class="list-answer">20 ps，约 3 mm 外层走线；对 GHz DDR 不能忽略。</div></li>
+<li><strong>DDR 为什么要等长？</strong>  <div class="list-answer">内部 Pin Delay + 外部走线延迟要满足时序窗口；等长本质是等时间。</div></li>
+<li><strong>为什么探头地线要短？</strong>  <div class="list-answer">长地线引入电感，形成 LC 谐振，导致振铃/假波形。</div></li>
+</ol>
+<hr></div></details><details class="chapter-details" id="ch8" open><summary class="chapter"><span class="ch-num">8</span><span class="ch-title">补充说明（附录）</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>8.1 说明</h3>
+<p>本文只讨论通用电磁场、高速信号、PCB 叠层与 Layout，不包含公司产品、板号、客户或未公开测试数据。</p>
+<h3>8.2 RK3588 示例说明</h3>
+<p>RK3588 是公开芯片，本笔记用它作为 8 层叠层示例：</p>
+<pre><span class="lang-label">text</span><code class="language-text">S-G-P-S-G-S-G-S</code></pre>
+<p>具体叠层、阻抗、层厚以官方设计指南/板厂能力为准，不要直接把示例当成唯一正确答案。</p>
+<h3>8.3 从“能修板”到“能设计”</h3>
+<pre><span class="lang-label">text</span><code class="language-text">能上电 → 能测点 → 能定位 → 能分析 → 能设计 → 能带团队</code></pre>
+<p>每往上一级，靠的不是“记得更多电路”，而是：</p>
+<ul>
+<li>能用<strong>阻抗</strong>解释反射/串扰/振铃；</li>
+<li>能用<strong>能量/回流</strong>解释 EMI/电源噪声；</li>
+<li>能把现象→机理→根因→措施→验证讲清楚；</li>
+<li>能对成本、良率、可靠性、进度负责。</li>
+</ul>
+<hr>
+<blockquote><p>备注：这份笔记是“理解框架”，不是替代教材/芯片手册。遇到具体项目，以数据手册、参考设计、板厂工艺能力和公司规范为准。</p></blockquote></div></details>
+
+  </div>
+</main>
+
+<button class="back-to-top" id="backToTop" title="回到顶部">↑</button>
+
+<script>
+
+  // ===== 深色模式切换 =====
+  const themeBtn = document.getElementById('themeBtn');
+  const html = document.documentElement;
+  const savedTheme = localStorage.getItem('hardware-notes-theme');
+  if (savedTheme === 'dark') {
+    html.setAttribute('data-theme', 'dark');
+    themeBtn.textContent = '☀️';
+  }
+  themeBtn.addEventListener('click', () => {
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      html.removeAttribute('data-theme');
+      themeBtn.textContent = '🌙';
+      localStorage.setItem('hardware-notes-theme', 'light');
+    } else {
+      html.setAttribute('data-theme', 'dark');
+      themeBtn.textContent = '☀️';
+      localStorage.setItem('hardware-notes-theme', 'dark');
+    }
+  });
+
+  // ===== 移动端侧边栏 =====
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  menuBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  });
+  document.querySelectorAll('.toc-list a').forEach(link => {
+    link.addEventListener('click', () => {
+      const target = document.querySelector(link.getAttribute('href'));
+      if (target && target.tagName === 'DETAILS') target.open = true;
+      if (window.innerWidth <= 900) {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+      }
+    });
+  });
+
+  // ===== 滚动监听：高亮当前章节 + 进度条 + 回到顶部 =====
+  const tocLinks = document.querySelectorAll('.toc-list a');
+  const chapters = document.querySelectorAll('details.chapter-details');
+  const progressBar = document.getElementById('progressBar');
+  const backToTop = document.getElementById('backToTop');
+
+  function updateActiveChapter() {
+    let current = '';
+    const scrollPos = window.scrollY + 170;
+    chapters.forEach(ch => {
+      if (ch.offsetTop <= scrollPos) {
+        current = ch.id;
+      }
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      current = chapters[chapters.length - 1].id;
+    }
+    if (!current && chapters.length) current = chapters[0].id;
+    tocLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('data-target') === current) {
+        link.classList.add('active');
+      }
+    });
+  }
+
+  function updateProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    progressBar.style.width = progress + '%';
+    if (scrollTop > 400) {
+      backToTop.classList.add('visible');
+    } else {
+      backToTop.classList.remove('visible');
+    }
+  }
+
+  window.addEventListener('scroll', () => {
+    updateActiveChapter();
+    updateProgress();
+  }, { passive: true });
+
+  backToTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  updateActiveChapter();
+  updateProgress();
+
+</script>
+
+</body>
+</html>
