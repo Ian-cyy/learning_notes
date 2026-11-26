@@ -1,229 +1,528 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ROS2 launch.py 练习笔记（从零到入门）</title>
 <style>
-  :root{
-    --accent:#0e8a6d;
-    --accent-dark:#0a6b55;
-    --accent-soft:#e5f5f0;
-    --bg:#f6f8f7;
-    --card:#ffffff;
-    --border:#e3e8e6;
-    --text:#232a28;
-    --text-2:#5a6562;
-    --code-bg:#0f1a17;
-    --code-text:#d9e6e2;
-    --warn-bg:#fff7e6;
-    --warn-border:#f0c060;
-    --ok-bg:#e8f7ef;
-    --ok-border:#4cbf87;
-    --info-bg:#eaf3fb;
-    --info-border:#7fb3e0;
-  }
-  *{box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
-  body{
-    margin:0;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    background:var(--bg);
-    color:var(--text);
-    line-height:1.78;
-    font-size:15px;
-  }
-  a{color:var(--accent-dark); text-decoration:none;}
-  a:hover{text-decoration:underline;}
-
-  .hero{
-    position:relative;
-    background:linear-gradient(135deg,#0a6b55 0%,#0e8a6d 55%,#14a584 100%);
-    color:#fff;
-    padding:34px 40px 30px;
-  }
-  .hero .gh-btn{
-    position:absolute; right:40px; top:50%; transform:translateY(-50%);
-    background:rgba(255,255,255,.14);
-    border:1px solid rgba(255,255,255,.4);
-    color:#fff; border-radius:10px;
-    padding:9px 18px; font-size:13.5px; font-weight:600;
-    display:inline-flex; align-items:center; gap:7px;
-    letter-spacing:.5px; text-decoration:none;
-    transition:background .2s;
-  }
-  .hero .gh-btn:hover{background:rgba(255,255,255,.26); text-decoration:none;}
-  .hero .hero-actions{position:absolute; right:40px; top:50%; transform:translateY(-50%); display:flex; gap:10px;}
-  .hero .hero-actions .gh-btn{position:static; transform:none;}
-  .hero .tag{
-    display:inline-block;
-    background:rgba(255,255,255,.16);
-    border:1px solid rgba(255,255,255,.35);
-    border-radius:20px;
-    padding:3px 14px;
-    font-size:12.5px;
-    letter-spacing:.5px;
-    margin-bottom:12px;
-  }
-  .hero h1{margin:0 0 8px; font-size:26px; font-weight:700; letter-spacing:.5px;}
-  .hero .sub{font-size:14px; opacity:.94; max-width:1000px;}
-  .hero .sub b{color:#b8f0dc;}
-
-  .layout{display:flex; max-width:none; margin:0 auto; gap:26px; padding:26px 40px 60px; align-items:flex-start;}
-
-  .toc{
-    position:sticky; top:20px; flex:0 0 230px;
-    background:var(--card); border:1px solid var(--border); border-radius:12px;
-    padding:16px 14px; max-height:calc(100vh - 40px); overflow:auto;
-  }
-  .toc .toc-title{font-size:13px; font-weight:700; color:var(--accent-dark); margin-bottom:10px; padding-bottom:8px; border-bottom:2px solid var(--accent-soft); letter-spacing:.5px;}
-  .toc a{display:block; font-size:13px; color:#3d4a46; padding:5px 9px; border-radius:7px; margin:1px 0; line-height:1.5;}
-  .toc a:hover{background:var(--accent-soft); color:var(--accent-dark); text-decoration:none;}
-  .toc a.active{background:var(--accent-soft); color:var(--accent-dark); font-weight:600;}
-  .toc a.lv2{padding-left:20px; font-size:12.5px; color:#5a6b65;}
-
-  main{flex:1; min-width:0;}
-  section.block{
-    background:var(--card); border:1px solid var(--border); border-radius:14px;
-    padding:24px 28px; margin-bottom:20px;
-    box-shadow:0 1px 3px rgba(20,40,33,.04);
-  }
-  h2{
-    font-size:20px; margin:0 0 4px; padding-bottom:11px;
-    border-bottom:2px solid var(--accent); color:var(--accent-dark);
-    display:flex; align-items:center; gap:10px;
-  }
-  h2 .no{
-    background:var(--accent); color:#fff; min-width:30px; height:30px;
-    border-radius:8px; display:inline-flex; align-items:center; justify-content:center;
-    font-size:15px; flex:none;
-  }
-  h3{font-size:16.5px; margin:22px 0 9px; color:#12483a;}
-  h3::before{content:"▍"; color:var(--accent); margin-right:6px;}
-  h4{font-size:15px; margin:16px 0 8px; color:#2c3a35;}
-  h4::before{content:"◆ "; color:var(--accent);}
-  p{margin:10px 0;}
-  ul,ol{margin:10px 0; padding-left:24px;}
-  li{margin:5px 0;}
-  strong{color:#0b3b2e;}
-  code{
-    font-family:Consolas,"Courier New",monospace;
-    background:#eaf1ee; color:#0a6b55;
-    padding:2px 6px; border-radius:5px; font-size:13px;
-  }
-  td code{white-space:nowrap;}
-
-  .table-wrap{overflow-x:auto; margin:14px 0; border:1px solid var(--border); border-radius:10px;}
-  table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:460px;}
-  .table-wrap.auto{overflow-x:visible;}
-  .table-wrap.auto table{min-width:0; table-layout:fixed;}
-  .table-wrap.auto td code{white-space:normal; word-break:break-word;}
-  thead th{
-    background:var(--accent-soft); color:var(--accent-dark);
-    text-align:left; font-weight:600; padding:9px 13px;
-    border-bottom:2px solid var(--accent); white-space:nowrap;
-  }
-  tbody td{padding:8px 13px; border-bottom:1px solid #edf1ef; vertical-align:top;}
-  tbody tr:last-child td{border-bottom:none;}
-  tbody tr:nth-child(even){background:#fafcfb;}
-  tbody tr:hover{background:#f0f7f4;}
-  thead th.center, tbody td.center{text-align:center;}
-
-  pre{
-    position:relative;
-    background:var(--code-bg); color:var(--code-text);
-    border-radius:10px; padding:15px 18px; overflow-x:auto;
-    line-height:1.6; font-size:13px; margin:14px 0;
-  }
-  pre code{background:none; padding:0; color:inherit; font-size:inherit;}
-  pre .lang-label{
-    position:absolute; top:9px; right:12px;
-    font-size:10.5px; color:#6d8b82; background:#1a2b26;
-    padding:2px 8px; border-radius:6px; letter-spacing:.5px;
-  }
-  pre.ascii{line-height:1.5;}
-  pre.ascii code{white-space:pre;}
-
-  .callout{
-    border-radius:10px; padding:13px 17px; margin:15px 0;
-    border-left:4px solid; font-size:14px;
-  }
-  .callout .ct{font-weight:700; display:block; margin-bottom:3px; font-size:13.5px;}
-  .callout.warn{background:var(--warn-bg); border-color:var(--warn-border);} .callout.warn .ct{color:#8a6116;}
-  .callout.ok{background:var(--ok-bg); border-color:var(--ok-border);} .callout.ok .ct{color:#1d7a4c;}
-  .callout.info{background:var(--info-bg); border-color:var(--info-border);} .callout.info .ct{color:#2b6aa3;}
-  .callout p{margin:4px 0;}
-
-  .learn{
-    background:var(--accent-soft);
-    border:1px dashed var(--accent);
-    border-radius:10px;
-    padding:11px 15px;
-    margin:13px 0;
-    font-size:14px;
-  }
-  .learn b{color:var(--accent-dark);}
-
-  .toplink{
-    position:fixed; right:26px; bottom:26px; z-index:50;
-    background:var(--accent); color:#fff; border:none; border-radius:10px;
-    padding:10px 14px; font-size:13px; cursor:pointer;
-    box-shadow:0 3px 10px rgba(10,60,48,.3);
-    display:none; font-family:inherit;
-  }
-  .toplink:hover{background:var(--accent-dark);}
-
-  footer{text-align:center; color:var(--text-2); font-size:13px; padding:4px 0 40px;}
-
-  @media (max-width:900px){
-    html,body{overflow-x:hidden;}
-    .layout{display:flex; flex-direction:column; align-items:stretch; width:100%; max-width:100%; padding:20px 18px 50px;}
-    .toc{position:static; flex:none; max-height:none; width:100%;}
-    main{flex:none; width:100%; max-width:100%;}
-    section.block{width:100%; max-width:100%;}
-    .hero{padding:24px 18px;}
-    .hero h1{font-size:22px;}
-    .hero .hero-actions{position:static; transform:none; right:auto; top:auto; margin-top:14px; flex-wrap:wrap;}
-    .hero .gh-btn{position:static; transform:none; margin-top:0;}
-    section.block{padding:20px 16px;}
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f6f8fb;
+    --bg-card: #ffffff;
+    --text: #1e293b;
+    --text-secondary: #64748b;
+    --text-muted: #94a3b8;
+    --border: #e2e8f0;
+    --border-light: #f1f5f9;
+    --primary: #1a2744;
+    --primary-light: #2c4a7c;
+    --accent: #4a9eff;
+    --accent-light: #e8f2ff;
+    --code-bg: #f4f6fa;
+    --code-text: #2c3e50;
+    --formula-bg: #faf8f2;
+    --formula-border: #e8dcc0;
+    --formula-text: #5a4a2a;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.08), 0 4px 10px rgba(0,0,0,0.04);
+    --sidebar-width: 280px;
+    --content-max: 860px;
   }
 
-  @media (max-width:480px){
-    .hero{padding:20px 14px;}
-    .hero h1{font-size:19px;}
-    .hero .sub{font-size:13px;}
-    .hero .hero-actions{width:100%;}
-    .hero .hero-actions .gh-btn{flex:1 1 auto; justify-content:center;}
-    .layout{padding:16px 12px 40px;}
-    section.block{padding:16px 12px;}
-    pre{font-size:12px; padding:12px 14px;}
-    table{min-width:0;}
-    td code{white-space:normal;}
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --text: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: #334155;
+    --border-light: #1e293b;
+    --primary: #3b5998;
+    --primary-light: #4a6fa5;
+    --accent: #60a5fa;
+    --accent-light: #1e3a5f;
+    --code-bg: #1e293b;
+    --code-text: #cbd5e1;
+    --formula-bg: #1e293b;
+    --formula-border: #475569;
+    --formula-text: #fbbf24;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
   }
 
-  @media print{
-    body{background:#fff;}
-    .toc{display:none;}
-    .layout{max-width:none; padding:0; gap:0; display:block;}
-    section.block{border:none; box-shadow:none; padding:8px 0 4px; margin:0 0 8px;}
-    .hero{background:#0e8a6d !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; padding:8px 0 6px;}
-    .hero .gh-btn{display:none !important;}
-    .hero .tag{display:none;}
-    .hero h1{font-size:19px; margin:0 0 3px;}
-    .hero .sub{font-size:12px; line-height:1.5;}
-    h2{font-size:16.5px; margin:0 0 5px; padding-bottom:5px; page-break-after:avoid;}
-    h3{font-size:14.5px; margin:12px 0 5px; page-break-after:avoid;}
-    h4{font-size:13.5px; margin:9px 0 4px; page-break-after:avoid;}
-    p,ul,ol{margin:5px 0;}
-    pre{margin:9px 0;}
-    .table-wrap{page-break-inside:avoid;}
-    .callout{margin:9px 0; page-break-inside:avoid;}
-    .toplink{display:none !important;}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text);
+    background: var(--bg);
+    transition: background 0.3s, color 0.3s;
   }
+
+  /* ===== 顶部导航栏 ===== */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.85);
+  }
+  [data-theme="dark"] .topbar { background: rgba(15,23,42,0.85); }
+
+  .topbar-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-title .dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .topbar-title .sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-left: 8px;
+  }
+
+  .topbar-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-btn {
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .menu-btn { display: none; }
+
+  /* ===== 侧边栏 ===== */
+  .sidebar {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - 60px);
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px 0;
+    z-index: 90;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-header {
+    padding: 0 20px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .sidebar-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .toc-list { list-style: none; padding: 0 12px; }
+  .toc-list li { margin: 2px 0; }
+  .toc-list a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 13.5px;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .toc-list a:hover {
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .toc-list a.active {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+  .toc-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    background: var(--border);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .toc-list a.active .toc-num {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    margin-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ===== 主内容区 ===== */
+  .main {
+    margin-left: var(--sidebar-width);
+    margin-top: 60px;
+    padding: 40px 48px 80px;
+    min-height: calc(100vh - 60px);
+  }
+
+  .content-wrapper {
+    max-width: var(--content-max);
+    margin: 0 auto;
+  }
+
+  /* ===== 文章头部 ===== */
+  .article-header {
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 2px solid var(--border);
+  }
+  .article-header .tag {
+    display: inline-block;
+    padding: 4px 12px;
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+  }
+  .article-header h1 {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+  .article-header .subtitle {
+    font-size: 17px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+  }
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .article-meta span { display: flex; align-items: center; gap: 6px; }
+
+  /* ===== 章节标题 ===== */
+  h2.chapter {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 50px 0 24px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 80px;
+  }
+  h2.chapter .ch-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px; height: 36px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 32px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid var(--accent);
+    scroll-margin-top: 80px;
+  }
+
+  h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary-light);
+    margin: 22px 0 10px;
+    scroll-margin-top: 80px;
+  }
+
+  p { margin: 10px 0; text-align: justify; }
+
+  /* ===== 代码块 ===== */
+  pre, code {
+    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
+  }
+  pre {
+    position: relative;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-x: auto;
+    margin: 14px 0;
+    color: var(--code-text);
+  }
+  pre .lang-label {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--border-light);
+    padding: 1px 8px;
+    border-radius: 5px;
+    letter-spacing: .5px;
+  }
+  code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #e06c5e;
+  }
+  [data-theme="dark"] code { color: #f87171; }
+  pre code {
+    background: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  /* ===== 公式 ===== */
+  .formula {
+    background: var(--formula-bg);
+    border: 1px solid var(--formula-border);
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin: 14px 0;
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 14px;
+    text-align: center;
+    color: var(--formula-text);
+    overflow-x: auto;
+  }
+
+  /* ===== 分类栏 ===== */
+  .category-bar {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 18px;
+    margin: 30px 0 14px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .category-bar::before {
+    content: "";
+    width: 4px; height: 16px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* ===== 表格 ===== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 13.5px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  th {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  td {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: var(--bg-secondary); }
+  td code { white-space: normal; word-break: break-word; }
+
+  /* ===== 提示框 ===== */
+  .tip-box, .warn-box {
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin: 16px 0;
+  }
+  .tip-box {
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+  }
+  .tip-box .tip-title {
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .warn-box {
+    background: #fef5e7;
+    border-left: 4px solid #f59e0b;
+  }
+  [data-theme="dark"] .warn-box { background: #422006; border-left-color: #f59e0b; }
+  .warn-box .warn-title {
+    font-weight: 700;
+    color: #d97706;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  [data-theme="dark"] .warn-box .warn-title { color: #fbbf24; }
+
+  /* ===== 列表 ===== */
+  ul, ol { margin: 10px 0; padding-left: 24px; }
+  li { margin: 5px 0; }
+
+  /* ===== 自测清单 ===== */
+  .checklist { list-style: none; padding-left: 4px; }
+  .checklist li { margin: 6px 0; }
+  .checklist li::before {
+    content: "☐";
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 8px;
+  }
+
+  .status-done { color: #22c55e; font-weight: 700; }
+  .status-todo { color: #f59e0b; font-weight: 700; }
+
+  /* ===== 回到顶部 ===== */
+  .back-to-top {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 44px; height: 44px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s;
+    z-index: 80;
+  }
+  .back-to-top.visible { opacity: 1; visibility: visible; }
+  .back-to-top:hover { transform: translateY(-2px); }
+
+  /* ===== 阅读进度条 ===== */
+  .progress-bar {
+    position: fixed;
+    top: 60px; left: 0;
+    height: 3px;
+    background: var(--accent);
+    z-index: 95;
+    transition: width 0.1s;
+  }
+
+  /* ===== 遮罩层（移动端） ===== */
+  .overlay {
+    display: none;
+    position: fixed;
+    top: 60px; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 85;
+  }
+  .overlay.show { display: block; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 900px) {
+    .menu-btn { display: flex; }
+    .sidebar {
+      transform: translateX(-100%);
+      box-shadow: var(--shadow-lg);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 24px 20px 60px; }
+    .article-header h1 { font-size: 24px; }
+    h2.chapter { font-size: 19px; padding: 12px 16px; }
+    h2.chapter .ch-num { width: 30px; height: 30px; font-size: 14px; }
+    .topbar-title .sub { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .main { padding: 16px 14px 50px; }
+    .article-meta { gap: 12px; font-size: 12px; }
+    pre { font-size: 12px; padding: 12px 14px; }
+    table { font-size: 12px; }
+    th, td { padding: 7px 10px; }
+  }
+
+  /* ===== 滚动条美化 ===== */
+  .sidebar::-webkit-scrollbar { width: 5px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  pre::-webkit-scrollbar { height: 6px; }
+  pre::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 </style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<script>hljs.highlightAll();</script>
 <style id="mobile-guard">
   /* 代码块可横向滑动；页面整体禁止横向移动；长词/宽表格不撑破页面 */
   html, body { overflow-x: hidden; max-width: 100%; }
@@ -239,39 +538,82 @@
 </head>
 <body>
 
-<div class="hero">
-  <div class="tag">ROS2 · launch.py · 树莓派 · ament_python</div>
-  <h1>ROS2 launch.py 练习笔记（从零到入门）</h1>
-  <div class="sub">整理日期：<b>2026-09-17</b> · 更新日期：<b>2026-09-22</b> · 环境：树莓派 + ROS2（<code>~/ros2_learn_ws_01</code>）· 配套：手敲练习 01~05 已完成，06 为补充示例。</div>
-  <div class="hero-actions">
-    <a class="gh-btn" href="../" title="返回 ROS2 学习笔记">← ROS2 笔记</a>
-    <a class="gh-btn" href="../../" title="返回学习笔记主页">⌂ 主界面</a>
-    <a class="gh-btn" href="https://github.com/Ian-cyy" target="_blank" rel="noopener" title="GitHub: Ian-cyy">GitHub ↗</a>
+<!-- 阅读进度条 -->
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+
+<!-- 顶部导航 -->
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="menuBtn" title="目录">☰</button>
+  <div class="topbar-title">
+    <span class="dot"></span>
+    ROS2 launch.py 练习笔记
+    <span class="sub">实操记录 · 树莓派 ROS2 Humble</span>
   </div>
-</div>
+  <div class="topbar-actions">
+    <a class="icon-btn" href="../../" title="返回笔记主页" style="text-decoration:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
+    </a>
+    <a class="icon-btn" href="https://github.com/Ian-cyy" target="_blank" title="GitHub: Ian-cyy" style="text-decoration:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+    </a>
+    <button class="icon-btn" id="themeBtn" title="切换深色模式">🌙</button>
+  </div>
+</header>
 
-<div class="layout">
-  <nav class="toc" id="toc">
-    <div class="toc-title">目录</div>
-    <a href="#s0" data-i="0">0. 准备工作（一次性）</a>
-    <a href="#s1" data-i="1">1. import 速查表</a>
-    <a href="#s2" data-i="2">2. 六个练习</a>
-    <a href="#s21" data-i="3" class="lv2">01 启动单节点</a>
-    <a href="#s22" data-i="4" class="lv2">02 参数 + 传参</a>
-    <a href="#s23" data-i="5" class="lv2">03 两个节点</a>
-    <a href="#s24" data-i="6" class="lv2">04 包含其他 launch</a>
-    <a href="#s25" data-i="7" class="lv2">05 分组 + 命名空间</a>
-    <a href="#s26" data-i="8" class="lv2">06 延时与事件</a>
-    <a href="#s3" data-i="9">3. 常用 API 速查</a>
-    <a href="#s4" data-i="10">4. 运行与验证</a>
-    <a href="#s5" data-i="11">5. 踩坑记录</a>
-    <a href="#s6" data-i="12">6. 下一步建议</a>
-  </nav>
+<!-- 遮罩层 -->
+<div class="overlay" id="overlay"></div>
 
-  <main>
+<!-- 侧边栏目录 -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h3>📑 章节目录</h3>
+  </div>
+  <ul class="toc-list">
 
-    <section class="block" id="s0">
-      <h2><span class="no">0</span>准备工作（一次性）</h2>
+    <li><a href="#ch0" data-target="ch0"><span class="toc-num">0</span>准备工作（一次性）</a></li>
+    <li><a href="#ch1" data-target="ch1"><span class="toc-num">1</span>import 速查表</a></li>
+    <li><a href="#ch2" data-target="ch2"><span class="toc-num">2</span>六个练习</a></li>
+    <li><a href="#ch3" data-target="ch3"><span class="toc-num">3</span>常用 API 速查</a></li>
+    <li><a href="#ch4" data-target="ch4"><span class="toc-num">4</span>运行与验证</a></li>
+    <li><a href="#ch5" data-target="ch5"><span class="toc-num">5</span>踩坑记录</a></li>
+
+  </ul>
+  <div class="sidebar-footer">
+    环境：树莓派 · ROS2 Humble<br>
+    共 6 章 · 实操记录<br><br>
+    <a href="https://github.com/Ian-cyy" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:600;">
+      → GitHub: Ian-cyy
+    </a>
+  </div>
+</aside>
+
+<!-- 主内容 -->
+<main class="main">
+  <div class="content-wrapper">
+
+    <!-- 文章头部 -->
+    <div class="article-header">
+      <p class="crumbs" style="margin:0 0 12px;font-size:13px;">
+        <a href="../" style="color:var(--accent);text-decoration:none;">← 返回 ROS2 学习笔记</a>
+        <span style="color:var(--text-muted);"> · </span>
+        <a href="../../" style="color:var(--accent);text-decoration:none;">笔记主页</a>
+      </p>
+      <span class="tag">ROS2 · LAUNCH · AMENT_PYTHON</span>
+      <h1>ROS2 launch.py 练习笔记（从零到入门）</h1>
+      <p class="subtitle">实操记录：launch 结构 / actions / substitutions / 六个练习 / API / 踩坑</p>
+      <div class="article-meta">
+        <span>🗓 2026-09-17</span>
+        <span>🖥 树莓派 + ROS2 Humble</span>
+        <span>📦 python_launch_demo</span>
+        <span>📝 6 章</span>
+        <span>👤 <a href="https://github.com/Ian-cyy" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:600;">GitHub @Ian-cyy</a></span>
+      </div>
+    </div>
+
+
+
+    
+      <h2 class="chapter" id="ch0"><span class="ch-num">0</span>准备工作（一次性）</h2>
 
       <h3>0.1 创建包</h3>
       <pre><span class="lang-label">bash</span><code class="language-bash">cd ~/ros2_learn_ws_01/src
@@ -395,13 +737,12 @@ colcon build --symlink-install
 source install/setup.bash          # 每开新终端都要 source
 
 ros2 run python_launch_demo talker       # 先验证节点能跑</code></pre>
-    </section>
+    
 
-    <section class="block" id="s1">
-      <h2><span class="no">1</span>import 速查表（重点）</h2>
-      <div class="callout info"><span class="ct">核心概念</span>ROS2 launch 分成两个包：<b><code>launch</code></b>（通用启动框架，与 ROS 无关）+ <b><code>launch_ros</code></b>（ROS 专用扩展）。</div>
-      <div class="table-wrap auto">
-        <table>
+    
+      <h2 class="chapter" id="ch1"><span class="ch-num">1</span>import 速查表（重点）</h2>
+      <div class="tip-box"><div class="tip-title">核心概念</div>ROS2 launch 分成两个包：<b><code>launch</code></b>（通用启动框架，与 ROS 无关）+ <b><code>launch_ros</code></b>（ROS 专用扩展）。</div>
+      <table>
           <thead><tr><th>import</th><th>里面有什么</th><th>干什么用</th></tr></thead>
           <tbody>
             <tr><td><code>from launch import LaunchDescription</code></td><td>容器类</td><td>launch 文件的返回值，装所有"动作"</td></tr>
@@ -416,11 +757,9 @@ ros2 run python_launch_demo talker       # 先验证节点能跑</code></pre>
             <tr><td><code>from launch_ros.parameter_descriptions import ParameterValue</code></td><td>参数包装</td><td>指定参数类型（如 float），防止字符串传参</td></tr>
           </tbody>
         </table>
-      </div>
 
       <h3>常用动作（<code>launch.actions</code>）清单</h3>
-      <div class="table-wrap auto">
-        <table>
+      <table>
           <thead><tr><th>名称</th><th>用途</th><th>用在哪课</th></tr></thead>
           <tbody>
             <tr><td><code>DeclareLaunchArgument</code></td><td>声明命令行参数（名字+默认值）</td><td>02</td></tr>
@@ -434,11 +773,9 @@ ros2 run python_launch_demo talker       # 先验证节点能跑</code></pre>
             <tr><td><code>ExecuteProcess</code></td><td>启动任意命令行进程（非 ROS 节点）</td><td>进阶</td></tr>
           </tbody>
         </table>
-      </div>
 
       <h3>常用替换（<code>launch.substitutions</code>）清单</h3>
-      <div class="table-wrap auto">
-        <table>
+      <table>
           <thead><tr><th>名称</th><th>含义</th></tr></thead>
           <tbody>
             <tr><td><code>LaunchConfiguration('x')</code></td><td>引用命令行参数 x（运行时取值）</td></tr>
@@ -447,12 +784,11 @@ ros2 run python_launch_demo talker       # 先验证节点能跑</code></pre>
             <tr><td><code>TextSubstitution(text='...')</code></td><td>常量文本</td></tr>
           </tbody>
         </table>
-      </div>
-      <div class="callout info"><span class="ct">为什么要有"替换"这一层？</span>ROS2 launch 是<b>两阶段</b>：生成阶段只搭结构（此时还不知道命令行传了什么），运行阶段才把 <code>LaunchConfiguration</code> 等替换成真实值。所以路径、参数都得用"占位符"描述。</div>
-    </section>
+      <div class="tip-box"><div class="tip-title">为什么要有"替换"这一层？</div>ROS2 launch 是<b>两阶段</b>：生成阶段只搭结构（此时还不知道命令行传了什么），运行阶段才把 <code>LaunchConfiguration</code> 等替换成真实值。所以路径、参数都得用"占位符"描述。</div>
+    
 
-    <section class="block" id="s2">
-      <h2><span class="no">2</span>六个练习（完整代码 + 要点）</h2>
+    
+      <h2 class="chapter" id="ch2"><span class="ch-num">2</span>六个练习（完整代码 + 要点）</h2>
 
       <h3 id="s21">01_one_node.launch.py — 启动单节点</h3>
       <pre><span class="lang-label">python</span><code class="language-python">from launch import LaunchDescription
@@ -615,12 +951,12 @@ def generate_launch_description():
             )
         ),
     ])</code></pre>
-      <div class="callout info"><span class="ct">补充</span>另有 <code>OnProcessExit(target_action=..., on_exit=[...])</code>：A <b>退出</b>后启动 B。</div>
+      <div class="tip-box"><div class="tip-title">补充</div>另有 <code>OnProcessExit(target_action=..., on_exit=[...])</code>：A <b>退出</b>后启动 B。</div>
       <div class="learn"><b>学会</b>：<code>TimerAction</code>（延时）、<code>RegisterEventHandler + OnProcessStart/OnProcessExit</code>（事件驱动），这是"节点依赖关系"的标准做法（比如先等驱动起来再启动上层）。</div>
-    </section>
+    
 
-    <section class="block" id="s3">
-      <h2><span class="no">3</span>常用 API 速查</h2>
+    
+      <h2 class="chapter" id="ch3"><span class="ch-num">3</span>常用 API 速查</h2>
       <pre><span class="lang-label">python</span><code class="language-python"># 节点
 Node(package=..., executable=..., name=..., namespace=..., output='screen'|'log'|'both',
      parameters=[{'k': v}, 'xx.yaml'],
@@ -648,10 +984,10 @@ ParameterValue(LaunchConfiguration('x'), value_type=float)
 IfCondition(LaunchConfiguration('use_x'))
 UnlessCondition(...)
 LaunchConfigurationEquals('mode', 'debug')</code></pre>
-    </section>
+    
 
-    <section class="block" id="s4">
-      <h2><span class="no">4</span>运行与验证</h2>
+    
+      <h2 class="chapter" id="ch4"><span class="ch-num">4</span>运行与验证</h2>
       <pre><span class="lang-label">bash</span><code class="language-bash">cd ~/ros2_learn_ws_01
 colcon build --symlink-install
 source install/setup.bash
@@ -665,12 +1001,11 @@ ros2 topic list                # 看话题
 ros2 topic echo /chatter       # 看消息
 rqt_graph                      # 图形化看连接关系
 python3 -m py_compile xx.launch.py   # 语法检查</code></pre>
-    </section>
+    
 
-    <section class="block" id="s5">
-      <h2><span class="no">5</span>踩坑记录（本次实际遇到的错误）</h2>
-      <div class="table-wrap">
-        <table>
+    
+      <h2 class="chapter" id="ch5"><span class="ch-num">5</span>踩坑记录（本次实际遇到的错误）</h2>
+      <table>
           <thead><tr><th>错误</th><th>原因</th><th>修正</th></tr></thead>
           <tbody>
             <tr><td><code>unexpected keyword argument 'date'</code></td><td>消息字段拼错</td><td><code>String(data=...)</code></td></tr>
@@ -689,66 +1024,110 @@ python3 -m py_compile xx.launch.py   # 语法检查</code></pre>
             <tr><td><code>TypeError: 1.0 / rate</code></td><td>参数是字符串</td><td><code>ParameterValue(rate, value_type=float)</code></td></tr>
           </tbody>
         </table>
-      </div>
-    </section>
+    
 
-    <section class="block" id="s6">
-      <h2><span class="no">6</span>下一步建议</h2>
-      <ol>
-        <li><b>综合练习</b>：仿照 wheeltec 的 <code>base_serial.launch</code>，用 <code>DeclareLaunchArgument</code> + <code>IfCondition</code> 写一个"开关式" launch：
-          <ul>
-            <li><code>use_talker:=true/false</code>、<code>use_listener:=true/false</code>、<code>rate_hz:=2.0</code></li>
-            <li>参考：<code>wheeltec_arm/ROS2学习笔记_从ROS1工程出发.md</code> 第 3.6 节</li>
-          </ul>
-        </li>
-        <li><b>节点依赖</b>：用 <code>TimerAction</code> / <code>OnProcessExit</code> 做"先启动驱动、再启动上层"</li>
-        <li><b>YAML 参数</b>：把 <code>parameters=[{...}]</code> 换成 <code>parameters=['config/xx.yaml']</code>，学参数文件</li>
-        <li><b>看真实工程</b>：用本笔记第 1 节的 import 表去读 wheeltec 的 ROS1 launch，再对照 ROS2 写法</li>
-      </ol>
-      <div class="callout ok"><span class="ct">小结</span><b>launch = 用 Python 描述"启动哪些节点、怎么组合、传什么参数"</b>；核心就三类东西：<b>动作（actions）做事情、替换（substitutions）取值、条件/事件控制时机</b>。</div>
-    </section>
+  
 
-  </main>
-</div>
+  </div>
+</main>
 
-<button class="toplink" id="topBtn">↑ 返回顶部</button>
-
-<footer>ROS2 launch.py 练习笔记（从零到入门）· 整理日期 2026-09-17 · 更新日期 2026-09-22 · 树莓派 + ROS2<br>GitHub: <a href="https://github.com/Ian-cyy" target="_blank" rel="noopener" style="color:var(--acc);">@Ian-cyy</a></footer>
+<!-- 回到顶部按钮 -->
+<button class="back-to-top" id="backToTop" title="回到顶部">↑</button>
 
 <script>
-  // 目录高亮
-  const links = document.querySelectorAll('#toc a');
-  const ids = ['s0','s1','s2','s21','s22','s23','s24','s25','s26','s3','s4','s5','s6'];
-  const anchors = ids.map(id => document.getElementById(id)).filter(Boolean);
-  const onScroll = () => {
-    let cur = 0;
-    anchors.forEach((s, i) => { if (window.scrollY >= s.offsetTop - 130) cur = i; });
-    links.forEach(a => a.classList.toggle('active', +a.dataset.i === cur));
-    document.getElementById('topBtn').style.display = window.scrollY > 600 ? 'block' : 'none';
-  };
-  window.addEventListener('scroll', onScroll, {passive:true});
-  onScroll();
-  document.getElementById('topBtn').addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
 
-  // 代码块复制按钮
-  document.querySelectorAll('pre').forEach(pre => {
-    const btn = document.createElement('button');
-    btn.textContent = '复制';
-    Object.assign(btn.style, {
-      position:'absolute', top:'9px', right:'12px', display:'none',
-      fontSize:'11px', color:'#cfe0db', background:'#1a2b26',
-      border:'1px solid #2c423a', padding:'2px 10px', borderRadius:'6px', cursor:'pointer', zIndex:2
-    });
-    pre.addEventListener('mouseenter', ()=> btn.style.display='block');
-    pre.addEventListener('mouseleave', ()=> btn.style.display='none');
-    btn.addEventListener('click', () => {
-      navigator.clipboard.writeText(pre.querySelector('code').innerText).then(() => {
-        btn.textContent = '已复制 ✓';
-        setTimeout(() => btn.textContent = '复制', 1500);
-      });
-    });
-    pre.appendChild(btn);
+  // ===== 深色模式切换 =====
+  const themeBtn = document.getElementById('themeBtn');
+  const html = document.documentElement;
+  const savedTheme = localStorage.getItem('launch-theme');
+  if (savedTheme === 'dark') {
+    html.setAttribute('data-theme', 'dark');
+    themeBtn.textContent = '☀️';
+  }
+  themeBtn.addEventListener('click', () => {
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      html.removeAttribute('data-theme');
+      themeBtn.textContent = '🌙';
+      localStorage.setItem('launch-theme', 'light');
+    } else {
+      html.setAttribute('data-theme', 'dark');
+      themeBtn.textContent = '☀️';
+      localStorage.setItem('launch-theme', 'dark');
+    }
   });
+
+  // ===== 移动端侧边栏 =====
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  menuBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  });
+  document.querySelectorAll('.toc-list a').forEach(link => {
+    link.addEventListener('click', () => {
+      if (window.innerWidth <= 900) {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+      }
+    });
+  });
+
+  // ===== 滚动监听：高亮当前章节 + 进度条 + 回到顶部 =====
+  const tocLinks = document.querySelectorAll('.toc-list a');
+  const chapters = document.querySelectorAll('h2.chapter');
+  const progressBar = document.getElementById('progressBar');
+  const backToTop = document.getElementById('backToTop');
+
+  function updateActiveChapter() {
+    let current = '';
+    const scrollPos = window.scrollY + 170;
+    chapters.forEach(ch => {
+      if (ch.offsetTop <= scrollPos) {
+        current = ch.id;
+      }
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      current = chapters[chapters.length - 1].id;
+    }
+    tocLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('data-target') === current) {
+        link.classList.add('active');
+      }
+    });
+  }
+
+  function updateProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    progressBar.style.width = progress + '%';
+    if (scrollTop > 400) {
+      backToTop.classList.add('visible');
+    } else {
+      backToTop.classList.remove('visible');
+    }
+  }
+
+  window.addEventListener('scroll', () => {
+    updateActiveChapter();
+    updateProgress();
+  }, { passive: true });
+
+  backToTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  updateActiveChapter();
+  updateProgress();
+
 </script>
+
 </body>
 </html>
