@@ -592,7 +592,7 @@
   <div class="topbar-title">
     <span class="dot"></span>
     高速信号与 PCB 电磁场笔记
-    <span class="sub">硬件 · 信号完整性 · PCB</span>
+    <span class="sub">硬件 · PCB · EMC</span>
   </div>
   <div class="topbar-actions">
     <a class="icon-btn" href="../../" title="返回笔记主页" style="text-decoration:none;">
@@ -940,7 +940,7 @@ GND</code></pre>
 <li>不要把高速线贴着板边/连接器边缘走。</li>
 </ul>
 <h3>4.2 3W 原则：中心距还是边缘距？</h3>
-<p>经典 3W：</p>
+<p>常见 3W 写法：</p>
 <blockquote><p><strong>两根线的中心到中心距离 ≥ 3 倍线宽。</strong></p></blockquote>
 <p>如果线宽 W：</p>
 <pre><span class="lang-label">text</span><code class="language-text">中心距 = 3W
@@ -1045,7 +1045,7 @@ GND</code></pre>
 <li>“高频只看电压电流” ❌：高频要看场、传输线、回流。</li>
 <li>“所有敏感线走内层就万事大吉” ❌：过孔、参考平面、stub 会破坏。</li>
 <li>“地平面打孔就不完整” ❌：缝合孔有益；长距离割裂才是问题。</li>
-<li>“3W 是边缘距” ⚠️：经典定义是中心距；看公司规范。</li>
+<li>“3W 是边缘距” ⚠️：常见写法是中心距；有些公司按边缘距，看规范。</li>
 </ol>
 <hr></div></details><details class="chapter-details" id="ch6" open><summary class="chapter"><span class="ch-num">6</span><span class="ch-title">术语与公式速查（附录）</span><span class="ch-toggle" aria-hidden="true"></span></summary><div class="chapter-body"><h3>6.1 术语表</h3>
 <table>
@@ -1095,7 +1095,7 @@ GND</code></pre>
 <li><strong>微带线和带状线区别？</strong>  <div class="list-answer">微带线外层，场部分在空气；带状线内层，上下参考平面，场基本在介质，EMI 更小。</div></li>
 <li><strong>为什么电源层和地层要靠得近？</strong>  <div class="list-answer">形成平面电容，场被束缚，回流路径短，PI/EMI 都好。</div></li>
 <li><strong>四层板 S-G-P-S 怎么参考？</strong>  <div class="list-answer">顶层参考 GND，底层参考 PWR/GND；电源/地平面配对。</div></li>
-<li><strong>八层板 S-G-P-S-G-S-G-S 中，第 4 层参考谁？</strong>  <div class="list-answer">主要参考最近的 L5 GND；L3 PWR 主要参考 L2 GND。</div></li>
+<li><strong>八层板 S-G-P-S-G-S-G-S 中，第 4 层参考谁？</strong>  <div class="list-answer">主参考取决于层间介质厚度和平面完整性，可能是 L5 GND，也可能是 L3 PWR；L3 PWR 去耦主要参考 L2 GND。</div></li>
 <li><strong>为什么常规板少用 5 层/7 层？</strong>  <div class="list-answer">制造对称性/翘曲/成本更麻烦；不是不能做，HDI/特殊叠层仍可实现。</div></li>
 <li><strong>为什么“完美屏蔽”的 6 层板不常见？</strong>  <div class="list-answer">浪费层数、没电源层、布线密度低、成本高。</div></li>
 <li><strong>为什么不能把所有敏感线都走第 6 层？</strong>  <div class="list-answer">过孔/anti-pad/stub 会破坏参考平面；布线密度和成本也不允许。</div></li>
