@@ -567,7 +567,7 @@
     <li><a href="#ch10" data-target="ch10"><span class="toc-num">十</span>瓶颈在哪</a></li>
     <li><a href="#ch11" data-target="ch11"><span class="toc-num">十一</span>分布式算力</a></li>
     <li><a href="#ch12" data-target="ch12"><span class="toc-num">十二</span>AI 评测网站</a></li>
-    <li><a href="#ch13" data-target="ch13"><span class="toc-num">十三</span>一句话总纲</a></li>
+    <li><a href="#ch13" data-target="ch13"><span class="toc-num">十三</span>小结</a></li>
   </ul>
   <div class="series-nav">
     <div class="sn-title">📚 系列文章</div>
@@ -669,7 +669,7 @@
     <h3>3.4 和游戏驱动的区别</h3>
     <table>
       <tr><th></th><th>游戏驱动（图形）</th><th>CUDA（计算）</th></tr>
-      <tr><td>干什么</td><td>把 DirectX/OpenGL 变成"画像素"</td><td>让你写代码让 GPU"算任意东西"</td></tr>
+      <tr><td>干什么</td><td>把 DirectX/OpenGL 变成"画像素"</td><td>让开发者写代码让 GPU"算任意东西"</td></tr>
       <tr><td>谁在用</td><td>玩家 / 厂商</td><td>开发者</td></tr>
       <tr><td>灵活性</td><td>固定管线</td><td>通用编程</td></tr>
       <tr><td>类比</td><td>让显卡<strong>画画</strong></td><td>让显卡<strong>干活/算数</strong></td></tr>
@@ -1051,8 +1051,8 @@ TileLang（跨芯片翻译层）
     </div>
 
     <!-- 第十三章 -->
-    <h2 class="chapter" id="ch13"><span class="ch-num">十三</span>一句话总纲</h2>
-    <div class="formula">CPU 管复杂逻辑，GPU 管海量重复；AI 正好是海量重复，于是 GPU 上位；而让 GPU 真正能用的 CUDA，顺理成章成了英伟达的护城河。国产芯片硬件追得快，但卡在软件生态（CANN/TileLang 正在补）。多卡集群是"分层互联"：越近越快越贵、规模越小。当前瓶颈不在算力，而在带宽（HBM + 互联）与 HBM/封装产能，国产额外卡在软件生态。</div>
+    <h2 class="chapter" id="ch13"><span class="ch-num">十三</span>小结</h2>
+    <ul class="summary-list"><li>CPU 管复杂逻辑，GPU 管海量重复；AI 正好是海量重复，所以 GPU 上位；CUDA 是英伟达的护城河。</li><li>国产芯片硬件追得快，但软件生态（CANN/TileLang）仍是短板。</li><li>多卡集群是分层互联；当前瓶颈在带宽（HBM + 互联）和 HBM/封装产能，国产还卡在软件生态。</li></ul>
 
     <div class="tip-box" style="margin-top:40px;">
       <div class="tip-title">📚 延伸阅读（本系列其他文件）</div>

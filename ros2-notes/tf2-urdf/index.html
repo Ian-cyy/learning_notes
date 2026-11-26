@@ -627,7 +627,7 @@
       <li><strong>TF2 = ROS2 的坐标变换系统</strong>：记录"谁相对谁、在哪、朝向如何"</li>
       <li>两种数据：<strong>静态 TF</strong>（装死的，如相机相对车体，发一次即可）+ <strong>动态 TF</strong>（会动的，如机械臂关节，要持续发）</li>
       <li>两个角色：<strong>广播者（Broadcaster）</strong>发布变换；<strong>监听者（Listener）</strong>查询"A 到 B 怎么转"</li>
-      <li>实际用途：相机看到的目标在 <code>camera_link</code> 下，要转到 <code>base_link</code> 才能让车去对准——<strong>你们 C70 项目的核心数学就是这个</strong></li>
+      <li>实际用途：相机看到的目标在 <code>camera_link</code> 下，要转到 <code>base_link</code> 才能让车去对准——<strong>这是 C70 项目的核心数学</strong></li>
     </ul>
 
     <!-- 第一章 -->
@@ -796,7 +796,7 @@ def main():
 if __name__ == '__main__':
     main()</code></pre>
     <h3>实战意义：把相机里检测到的目标点转到车体系</h3>
-    <p>这正是你们项目的需求：</p>
+    <p>这正是 C70 项目的需求：</p>
     <pre><span class="lang-label">python</span><code class="language-python"># 相机系下目标点 (x_c, y_c, z_c) → 车体系
 # 1) 构造 PointStamped(frame_id='camera_link')
 # 2) buffer.transform(point, 'base_link') 一行搞定</code></pre>
@@ -895,7 +895,7 @@ ros2 launch python_launch_demo 06_urdf.launch.py</code></pre>
     </ol>
     <div class="tip-box">
       <div class="tip-title">💡 这就是机械臂 FK 的可视化原理</div>
-      对照你们的 FK：关节角 → 末端位姿。
+      对照项目中的 FK：关节角 → 末端位姿。
     </div>
 
     <!-- 第七章 -->

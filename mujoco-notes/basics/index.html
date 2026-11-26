@@ -592,7 +592,7 @@ with mujoco.viewer.launch_passive(model, data) as v:
 <li>官方模型库：<code>~/mujoco_ws/mujoco_menagerie</code>（go2 / spot / anymal / g1 / t1 / cassie / panda… 73 个）。</li>
 <li>直接 <code>from_xml_path(".../unitree_go2/scene.xml")</code>。</li>
 </ul>
-<h3>5. 关键约定（新手必看）</h3>
+<h3>5. 关键约定</h3>
 <ul>
 <li>单位：米、kg、弧度、秒。</li>
 <li><code>model</code> 编译后<strong>不可改</strong>；<code>data</code> 每步变。</li>
@@ -856,7 +856,7 @@ mujoco.mj_jac(m, d, jacp, jacr, point, body_id)   # 到某点的平动/转动雅
 <li><code>mj_jacBody</code> / <code>mj_jacGeom</code> / <code>mj_jacSite</code> 也有封装。</li>
 <li>足端速度 = <code>jacp @ qvel</code>；关节力矩映射到足端力 = <code>Jᵀ f</code>。</li>
 </ul>
-<h3>4. 数值线性化（做 MPC 的神器）</h3>
+<h3>4. 数值线性化（MPC 常用）</h3>
 <pre><span class="lang-label">python</span><code class="language-python">A = np.zeros((m.nv, m.nv)); B = np.zeros((m.nv, m.nu))
 mujoco.mjd_transitionFD(m, d, 1e-6, True, A, B, None, None)   # 在 (x,u) 处数值求 ∂x'/∂x, ∂x'/∂u
 </code></pre>

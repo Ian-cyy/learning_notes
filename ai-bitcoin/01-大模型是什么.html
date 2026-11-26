@@ -564,7 +564,7 @@
     <li><a href="#ch7" data-target="ch7"><span class="toc-num">七</span>显存与存储层级</a></li>
     <li><a href="#ch8" data-target="ch8"><span class="toc-num">八</span>为什么要几万张卡</a></li>
     <li><a href="#ch9" data-target="ch9"><span class="toc-num">九</span>主流模型参数估算</a></li>
-    <li><a href="#ch10" data-target="ch10"><span class="toc-num">十</span>一句话总纲</a></li>
+    <li><a href="#ch10" data-target="ch10"><span class="toc-num">十</span>小结</a></li>
   </ul>
   <div class="series-nav">
     <div class="sn-title">📚 系列文章</div>
@@ -606,14 +606,14 @@
     <div class="formula">一个用海量参数拟合出来的超级函数：输入文字 → 输出文字。</div>
     <ul>
       <li><strong>参数（权重）不是"存好的答案"</strong>，而是几亿到几万亿个<strong>系数 / 旋钮</strong>。</li>
-      <li>模型<strong>不是"查"出答案，而是"现算"出答案</strong>：每次都用同一套参数、根据你的输入实时计算。</li>
+      <li>模型<strong>不是"查"出答案，而是"现算"出答案</strong>：每次都用同一套参数、根据输入实时计算。</li>
       <li>因此同一个问题每次结果几乎一样，<strong>不是因为查表，而是因为计算过程一样</strong>。</li>
     </ul>
     <h4>类比（逐个记牢）</h4>
     <table>
       <tr><th>类比</th><th>对应</th></tr>
       <tr><td>一个固定公式 <code>f(x)=...</code></td><td>模型参数固定</td></tr>
-      <tr><td>代入 <code>x=3</code> 去算</td><td>输入你的问题</td></tr>
+      <tr><td>代入 <code>x=3</code> 去算</td><td>输入问题</td></tr>
       <tr><td>算出结果</td><td>生成答案</td></tr>
       <tr><td>公式固定，但每个 x 都要现算</td><td>参数固定，但每个问题都要现算</td></tr>
     </table>
@@ -745,7 +745,7 @@
     </ul>
     <h3>5.3 KV Cache</h3>
     <ul>
-      <li>推理时要把<strong>上下文（你前面说过的话）</strong>缓存下来，叫 <strong>KV Cache</strong>。</li>
+      <li>推理时要把<strong>上下文（前文对话）</strong>缓存下来，叫 <strong>KV Cache</strong>。</li>
       <li>它<strong>随对话变长而增长</strong>，<strong>每个并发用户各占一份</strong> → 用户越多，显存越挤。</li>
     </ul>
 
@@ -781,7 +781,7 @@
     <h3>6.4 "在浓雾里下山"类比</h3>
     <div class="warn-box">
       <div class="warn-title">🌫 类比</div>
-      你在浓雾的山上找谷底（误差最小点）：摸脚下坡度（梯度），往低处迈一小步，重复亿万次，最终滚到谷底。
+      可以想象在浓雾的山上找谷底（误差最小点）：摸脚下坡度（梯度），往低处迈一小步，重复亿万次，最终滚到谷底。
     </div>
     <h3>6.5 换更强算法能减少算力依赖吗</h3>
     <ul>
@@ -894,8 +894,8 @@
     <p>这就是为什么前沿模型经常需要切分到多张甚至大量加速器，并用<strong>高带宽显存 + 高速互联</strong>；具体卡数取决于参数量、精度、并行策略和训练/推理目标。</p>
 
     <!-- 第十章 -->
-    <h2 class="chapter" id="ch10"><span class="ch-num">十</span>一句话总纲</h2>
-    <div class="formula">大模型是一个参数极多（百 B~T 级）、占显存极大（数百 GB~数 TB）的"超级函数"：参数是"规律"不是"答案库"，所以不能查表、只能现算；现算就是海量简单矩阵运算，正好用 GPU 多核并行跑。训练是把这些参数"拧"好（费时又费显存），推理是拿拧好的参数"现算"答案（费带宽）。</div>
+    <h2 class="chapter" id="ch10"><span class="ch-num">十</span>小结</h2>
+    <ul class="summary-list"><li>大模型是参数极多（百 B~T 级）、占显存极大（数百 GB~数 TB）的“超级函数”。</li><li>参数是规律，不是答案库；不能查表，只能现算，现算就是海量矩阵运算，适合 GPU 并行。</li><li>训练是把参数“拧”好，费时费显存；推理是拿参数现算答案，费带宽。</li></ul>
 
     <div class="tip-box" style="margin-top:40px;">
       <div class="tip-title">📚 延伸阅读（本系列其他文件）</div>
